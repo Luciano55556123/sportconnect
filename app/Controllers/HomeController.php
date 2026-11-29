@@ -11,12 +11,18 @@ class HomeController extends Controller
     public function index(): void
     {
         $championship = new Championship();
+        $featured = $championship->featured();
+        $featuredIds = array_map('intval', array_column($featured, 'id'));
+        $mostViewed = array_values(array_filter(
+            $championship->mostViewed(),
+            static fn(array $event): bool => !in_array((int) $event['id'], $featuredIds, true)
+        ));
         $this->view('home/index', [
             'title' => 'Campeonatos esportivos regionais',
             'sports' => (new Sport())->all(),
-            'featured' => $championship->featured(),
+            'featured' => $featured,
             'upcomingCount' => $championship->countUpcoming(),
-            'mostViewed' => $championship->mostViewed(),
+            'mostViewed' => $mostViewed,
         ]);
     }
 
