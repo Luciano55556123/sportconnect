@@ -82,15 +82,8 @@ $statCards = [
     ['icon' => 'fa-solid fa-person-running', 'value' => championship_is_demo($championship) ? (int) ($counts['real_athletes'] ?? count($competitionData['athletes'] ?? [])) : (int) ($counts['athletes'] ?? 0), 'label' => 'Atletas'],
     ['icon' => 'fa-solid fa-calendar-days', 'value' => (int) ($counts['matches'] ?? 0), 'label' => 'Partidas'],
     ['icon' => 'fa-solid fa-circle-check', 'value' => (int) ($counts['completed_matches'] ?? 0), 'label' => 'Concluídas'],
-    ['icon' => $isGoalSport ? 'fa-solid fa-futbol' : 'fa-solid fa-volleyball', 'value' => $scoreTotal, 'label' => $scoreLabel],
     ['icon' => 'fa-solid fa-id-card', 'value' => (int) ($occupiedSpots ?? (new \App\Models\Championship())->occupiedSpots($championship)), 'label' => ($championship['registration_type'] ?? 'individual') === 'team' ? 'Equipes inscritas' : 'Participantes inscritos'],
 ];
-if ($hideScoreTotal) {
-    $statCards = array_values(array_filter($statCards, static fn(array $card): bool => $card['label'] !== $scoreLabel));
-}
-if ($isGoalSport) {
-    $statCards[] = ['icon' => 'fa-solid fa-square', 'value' => $yellowTotal + $redTotal, 'label' => 'Cartões'];
-}
 ?>
 
 <?php if ($totalCompetitionRows > 0): ?>
@@ -101,7 +94,7 @@ if ($isGoalSport) {
             <?php endforeach; ?>
         </div>
 
-        <p class="small text-muted mb-3">O total de inscritos inclui cadastros do organizador e inscrições online válidas, sem duplicar participantes. <?php if (!$hideScoreTotal): ?><?= e($scoreLabel) ?> somados pelos placares das partidas concluídas; quando há sets, pelos placares dos sets.<?php endif; ?></p>
+        <p class="small text-muted mb-3">O total de inscritos inclui cadastros do organizador e inscrições online válidas, sem duplicar participantes.</p>
         <section class="sc-progress-panel">
             <div>
                 <span class="sc-eyebrow">Progresso do campeonato</span>
