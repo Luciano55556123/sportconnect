@@ -78,8 +78,8 @@ foreach ($matches as $match) {
 }
 $matchesByPhase = array_filter($matchesByPhase, static fn(array $phase): bool => !empty($phase['matches']));
 $statCards = [
-    ['icon' => 'fa-solid fa-people-group', 'value' => (int) ($counts['teams'] ?? 0), 'label' => 'Equipes'],
-    ['icon' => 'fa-solid fa-person-running', 'value' => (int) ($counts['athletes'] ?? 0), 'label' => 'Atletas'],
+    ['icon' => 'fa-solid fa-people-group', 'value' => championship_is_demo($championship) ? (int) ($counts['real_teams'] ?? count($teams)) : (int) ($counts['teams'] ?? 0), 'label' => 'Equipes'],
+    ['icon' => 'fa-solid fa-person-running', 'value' => championship_is_demo($championship) ? (int) ($counts['real_athletes'] ?? count($competitionData['athletes'] ?? [])) : (int) ($counts['athletes'] ?? 0), 'label' => 'Atletas'],
     ['icon' => 'fa-solid fa-calendar-days', 'value' => (int) ($counts['matches'] ?? 0), 'label' => 'Partidas'],
     ['icon' => 'fa-solid fa-circle-check', 'value' => (int) ($counts['completed_matches'] ?? 0), 'label' => 'Concluídas'],
     ['icon' => $isGoalSport ? 'fa-solid fa-futbol' : 'fa-solid fa-volleyball', 'value' => $scoreTotal, 'label' => $scoreLabel],
@@ -89,8 +89,7 @@ if ($hideScoreTotal) {
     $statCards = array_values(array_filter($statCards, static fn(array $card): bool => $card['label'] !== $scoreLabel));
 }
 if ($isGoalSport) {
-    $statCards[] = ['icon' => 'fa-solid fa-square', 'value' => $yellowTotal, 'label' => 'Cartões amarelos'];
-    $statCards[] = ['icon' => 'fa-solid fa-square', 'value' => $redTotal, 'label' => 'Cartões vermelhos'];
+    $statCards[] = ['icon' => 'fa-solid fa-square', 'value' => $yellowTotal + $redTotal, 'label' => 'Cartões'];
 }
 ?>
 
