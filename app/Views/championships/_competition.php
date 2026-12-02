@@ -212,16 +212,86 @@ $statCards = [
 
             <section class="sc-tab-panel" id="panel-bracket" role="tabpanel" aria-labelledby="tab-bracket" data-tab-panel="bracket" hidden>
                 <?php if ($knockoutPhases): ?>
-                    <div class="sc-panel mb-3"><h3>Mata-mata</h3><p class="text-muted mb-0">Partidas eliminatórias organizadas por fase.</p></div>
-                    <div class="sc-bracket">
-                        <?php foreach ($knockoutPhases as $phase): ?>
-                            <section class="sc-round"><h3><?= e($phase['label']) ?></h3>
-                                <?php foreach ($phase['matches'] as $match): ?>
-                                    <div class="sc-round-match"><span><?= e($matchSide($match, 'home')) ?></span><strong><?= e($matchScore($match, 'home')) ?> x <?= e($matchScore($match, 'away')) ?></strong><span><?= e($matchSide($match, 'away')) ?></span></div>
-                                <?php endforeach; ?>
-                            </section>
-                        <?php endforeach; ?>
+                    <?php
+                    $bracketWinner = static function (array $game): ?string {
+                        if (!in_array($game['status'] ?? '', ['finalizada', 'completed', 'encerrada'], true)) return null;
+                        foreach (['team', 'athlete'] as $kind) {
+                            $winner = (int) ($game['winner_' . $kind . '_id'] ?? 0);
+                            if ($winner > 0) {
+                                foreach (['home', 'away'] as $side) {
+                                    if ((int) ($game[$side . '_' . $kind . '_id'] ?? 0) === $winner) return $side;
+                                }
+                            }
+                        }
+                        if (!is_numeric($game['home_score'] ?? null) || !is_numeric($game['away_score'] ?? null)) return null;
+                        return $game['home_score'] > $game['away_score'] ? 'home' : ($game['away_score'] > $game['home_score'] ? 'away' : null);
+                    };
+                    $bracketColumns = $knockoutPhases;
+                    $thirdPlace = $bracketColumns['Disputa de 3º lugar'] ?? null;
+                    unset($bracketColumns['Disputa de 3º lugar']);
+                    $finalGames = $bracketColumns['Final']['matches'] ?? [];
+                    $championName = null;
+                    if (count($finalGames) === 1 && ($winnerSide = $bracketWinner($finalGames[0]))) {
+                        $championName = $matchSide($finalGames[0], $winnerSide);
+                    }
+                    $renderBracketGame = static function (array $game, string $label, int $index) use ($bracketWinner, $matchSide, $matchScore): void {
+                        $winnerSide = $bracketWinner($game);
+                        ?>
+                        <article class="pc-ko-game">
+                            <div class="pc-ko-game-top"><strong><?= e($label) ?> <?= $index > 0 ? $index : '' ?></strong><small><?= $winnerSide ? 'Finalizada' : e(($game['status'] ?? '') === 'em_andamento' ? 'Em andamento' : 'Aguardando resultado') ?></small></div>
+                            <?php foreach (['home', 'away'] as $side): ?>
+                                <div class="pc-ko-side <?= $winnerSide === $side ? 'pc-ko-winner' : '' ?>">
+                                    <span><?php if ($winnerSide === $side): ?><i class="fa-solid fa-circle-check" aria-label="Vencedor"></i><?php endif; ?><?= e($matchSide($game, $side)) ?></span>
+                                    <strong class="pc-ko-score"><?= e($matchScore($game, $side)) ?></strong>
+                                </div>
+                            <?php endforeach; ?>
+                            <?php if ($winnerSide): ?><div class="pc-ko-result"><i class="fa-solid fa-check"></i> <?= $label === 'Final' ? 'Campeão' : ($label === 'Disputa de 3º lugar' ? '3º lugar' : 'Vencedor') ?></div><?php endif; ?>
+                        </article>
+                        <?php
+                    };
+                    ?>
+                    <style>
+                    #panel-bracket .pc-ko-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+                    #panel-bracket .pc-ko-header h3{margin:0 0 5px;font-weight:800;color:#132d50}
+                    #panel-bracket .pc-ko-champion{display:flex;align-items:center;gap:12px;background:#fff8df;border:1px solid #eac55d;border-radius:10px;padding:12px 16px;color:#132d50}
+                    #panel-bracket .pc-ko-champion i{color:#bc8300;font-size:26px}
+                    #panel-bracket .pc-ko-champion small{display:block;color:#775b16;font-weight:700}
+                    #panel-bracket .pc-ko-scroll{overflow-x:auto;padding:2px 2px 12px}
+                    #panel-bracket .pc-ko-grid{display:flex;align-items:stretch;gap:14px;min-width:max-content}
+                    #panel-bracket .pc-ko-col{width:230px;display:flex;flex-direction:column;border:1px solid #dce5ef;border-radius:10px;background:#f8fafc;padding:8px}
+                    #panel-bracket .pc-ko-phase{background:#132d50;color:white;padding:12px 8px;text-align:center;border-radius:7px;font-size:.96rem;font-weight:750;margin:0}
+                    #panel-bracket .pc-ko-phase small{display:block;font-weight:400;font-size:.75rem;color:#dbe7f7;margin-top:3px}
+                    #panel-bracket .pc-ko-games{display:flex;flex-direction:column;justify-content:space-around;gap:12px;flex:1;padding:12px 0}
+                    #panel-bracket .pc-ko-game{background:white;border:1px solid #d8e2ed;border-radius:9px;padding:8px;box-shadow:0 2px 5px #132d5008}
+                    #panel-bracket .pc-ko-game-top{display:flex;justify-content:space-between;gap:4px;align-items:center;margin-bottom:7px;font-size:.76rem;color:#132d50}
+                    #panel-bracket .pc-ko-game-top small{color:#65758a;font-size:.67rem}
+                    #panel-bracket .pc-ko-side{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f2f5f9;border-radius:5px;padding:6px;margin:4px 0;color:#172b48;min-height:38px}
+                    #panel-bracket .pc-ko-side span{font-size:.83rem;overflow-wrap:anywhere;line-height:1.25}
+                    #panel-bracket .pc-ko-side i{color:#16803d;margin-right:4px}
+                    #panel-bracket .pc-ko-score{min-width:28px;text-align:center;border-radius:5px;padding:3px;background:#e1e7ef;font-size:1rem}
+                    #panel-bracket .pc-ko-winner{background:#e1f6e5;color:#14532d;font-weight:700}
+                    #panel-bracket .pc-ko-winner .pc-ko-score{background:#b9eac3;color:#14532d}
+                    #panel-bracket .pc-ko-result{font-size:.72rem;color:#166534;font-weight:700;text-align:right;margin-top:6px}
+                    #panel-bracket .pc-ko-third{margin-top:12px}
+                    #panel-bracket .pc-ko-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:#65758a;margin-top:12px}
+                    </style>
+                    <div class="pc-ko-header">
+                        <div><h3><i class="fa-solid fa-sitemap me-2"></i>Mata-mata</h3><p class="text-muted mb-0">Fases eliminatórias e resultados por equipe.</p></div>
+                        <?php if ($championName): ?><div class="pc-ko-champion"><i class="fa-solid fa-trophy"></i><div><small>Campeão</small><strong><?= e($championName) ?></strong></div></div><?php endif; ?>
                     </div>
+                    <div class="pc-ko-scroll" tabindex="0" aria-label="Chaveamento por fases, deslize para ver mais">
+                        <div class="pc-ko-grid">
+                            <?php foreach ($bracketColumns as $phaseKey => $phase): ?>
+                                <section class="pc-ko-col">
+                                    <h4 class="pc-ko-phase"><?= e($phase['label']) ?><small><?= count($phase['matches']) ?> <?= count($phase['matches']) === 1 ? 'partida' : 'partidas' ?></small></h4>
+                                    <div class="pc-ko-games"><?php foreach ($phase['matches'] as $index => $game) $renderBracketGame($game, $phase['label'], count($phase['matches']) > 1 ? $index + 1 : 0); ?></div>
+                                    <?php if ($phaseKey === 'Final' && $thirdPlace): ?><div class="pc-ko-third"><h4 class="pc-ko-phase">Disputa de 3º lugar</h4><div class="pc-ko-games"><?php foreach ($thirdPlace['matches'] as $index => $game) $renderBracketGame($game, 'Disputa de 3º lugar', count($thirdPlace['matches']) > 1 ? $index + 1 : 0); ?></div></div><?php endif; ?>
+                                </section>
+                            <?php endforeach; ?>
+                            <?php if ($thirdPlace && !isset($bracketColumns['Final'])): ?><section class="pc-ko-col"><h4 class="pc-ko-phase">Disputa de 3º lugar</h4><div class="pc-ko-games"><?php foreach ($thirdPlace['matches'] as $index => $game) $renderBracketGame($game, 'Disputa de 3º lugar', count($thirdPlace['matches']) > 1 ? $index + 1 : 0); ?></div></section><?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="pc-ko-legend"><span><i class="fa-solid fa-circle-check text-success me-1"></i> Vencedor da partida</span><span><i class="fa-solid fa-trophy text-warning me-1"></i> Campeão definido pela final</span><span>Deslize horizontalmente para ver as demais fases.</span></div>
                 <?php elseif (count($groupedRounds) > 1): ?>
                     <div class="sc-bracket">
                         <?php foreach ($groupedRounds as $round => $roundMatches): ?>
