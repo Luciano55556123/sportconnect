@@ -40,7 +40,7 @@ $redTotal = count(array_filter($events, static fn(array $e): bool => ($e['event_
 $topScorers = array_values(array_filter($statistics, static fn(array $row): bool => (int) ($row[$scoreField] ?? 0) > 0));
 usort($topScorers, static fn(array $a, array $b): int => (int) ($b[$scoreField] ?? 0) <=> (int) ($a[$scoreField] ?? 0));
 $cards = array_values(array_filter($statistics, static fn(array $row): bool => ((int) ($row['yellow_cards'] ?? 0) + (int) ($row['red_cards'] ?? 0)) > 0));
-$pointEvents = array_values(array_filter($events, static fn(array $row): bool => in_array((string) ($row['event_type'] ?? ''), $isGoalSport ? ['gol', 'penalti_convertido'] : ['ponto', 'ataque', 'ace', 'bloqueio'], true)));
+$pointEvents = array_values(array_filter($events, static fn(array $row): bool => in_array((string) ($row['event_type'] ?? ''), $isGoalSport ? ['gol', 'gol_contra', 'penalti_convertido'] : ['ponto', 'ataque', 'ace', 'saque', 'bloqueio'], true)));
 $nextMatches = array_values(array_filter($matches, static fn(array $row): bool => !in_array((string) ($row['status'] ?? ''), ['finalizada', 'completed', 'encerrada'], true)));
 $recentMatches = array_slice(array_reverse($matches), 0, 4);
 $groupedRounds = [];
@@ -114,15 +114,15 @@ $statCards = [
             <button id="tab-teams" role="tab" aria-controls="panel-teams" aria-selected="false" data-tab-target="teams" type="button"><i class="fa-solid fa-shield-halved"></i>Equipes</button>
             <button id="tab-matches" role="tab" aria-controls="panel-matches" aria-selected="false" data-tab-target="matches" type="button"><i class="fa-solid fa-calendar-days"></i>Partidas</button>
             <button id="tab-standings" role="tab" aria-controls="panel-standings" aria-selected="false" data-tab-target="standings" type="button"><i class="fa-solid fa-ranking-star"></i>Classificação</button>
+            <button id="tab-goals" role="tab" aria-controls="panel-goals" aria-selected="false" data-tab-target="goals" type="button"><i class="<?= $isGoalSport ? 'fa-solid fa-futbol' : 'fa-solid fa-volleyball' ?>"></i><?= e($scoreLabel) ?> (<?= count($pointEvents) ?>)</button>
+            <?php if ($isGoalSport): ?>
+                <button id="tab-scorers" role="tab" aria-controls="panel-scorers" aria-selected="false" data-tab-target="scorers" type="button"><i class="fa-solid fa-futbol"></i>Artilharia</button>
+            <?php endif; ?>
             <button id="tab-bracket" role="tab" aria-controls="panel-bracket" aria-selected="false" data-tab-target="bracket" type="button"><i class="fa-solid fa-sitemap"></i>Rodadas</button>
             <button id="tab-stats" role="tab" aria-controls="panel-stats" aria-selected="false" data-tab-target="stats" type="button"><i class="fa-solid fa-chart-simple"></i>Estatísticas</button>
             <button id="tab-events" role="tab" aria-controls="panel-events" aria-selected="false" data-tab-target="events" type="button"><i class="fa-solid fa-bolt"></i>Eventos</button>
-            <button id="tab-goals" role="tab" aria-controls="panel-goals" aria-selected="false" data-tab-target="goals" type="button"><i class="<?= $isGoalSport ? 'fa-solid fa-futbol' : 'fa-solid fa-volleyball' ?>"></i><?= e($scoreLabel) ?></button>
             <?php if ($isGoalSport || $cardEvents): ?>
                 <button id="tab-cards" role="tab" aria-controls="panel-cards" aria-selected="false" data-tab-target="cards" type="button"><i class="fa-solid fa-square"></i>Cartões (<?= count($cardEvents) ?>)</button>
-            <?php endif; ?>
-            <?php if ($isGoalSport): ?>
-                <button id="tab-scorers" role="tab" aria-controls="panel-scorers" aria-selected="false" data-tab-target="scorers" type="button"><i class="fa-solid fa-futbol"></i>Artilharia</button>
             <?php endif; ?>
             <button id="tab-history" role="tab" aria-controls="panel-history" aria-selected="false" data-tab-target="history" type="button"><i class="fa-solid fa-clock-rotate-left"></i>Histórico</button>
         </nav>
@@ -238,16 +238,17 @@ $statCards = [
             </section>
 
             <section class="sc-tab-panel" id="panel-goals" role="tabpanel" aria-labelledby="tab-goals" data-tab-panel="goals" hidden>
-                <div class="sc-timeline">
-                    <?php foreach ($pointEvents as $event): ?>
-                        <article class="sc-timeline-item">
-                            <span class="sc-time"><?= (int) ($event['minute'] ?? 0) ?>'</span>
-                            <i class="fa-solid fa-volleyball" aria-hidden="true"></i>
-                            <div><strong><?= e($event['event_type'] ?? 'Ponto') ?></strong><p><?= e($event['athlete_name'] ?? '') ?> <?= !empty($event['team_name']) ? '- ' . e($event['team_name']) : '' ?></p><?php if (!empty($event['description'])): ?><small><?= e($event['description']) ?></small><?php endif; ?></div>
-                        </article>
-                    <?php endforeach; ?>
-                    <?php if (!$pointEvents): ?><article class="sc-empty-state"><i class="fa-solid fa-volleyball"></i><strong>Nenhum dado disponivel nesta secao.</strong></article><?php endif; ?>
-                </div>
+                <article class="sc-panel">
+                    <div class="sc-panel-head"><div><span class="sc-eyebrow">Eventos registrados</span><h3><?= $isGoalSport ? 'Gols do campeonato' : e($scoreLabel) ?></h3></div><span><?= count($pointEvents) ?> registros</span></div>
+                    <?php if ($pointEvents): ?>
+                    <div class="table-responsive"><table class="table align-middle">
+                        <thead><tr><th>Jogador</th><th>Equipe</th><th>Partida</th><th>Evento</th><th>Minuto</th></tr></thead>
+                        <tbody><?php foreach ($pointEvents as $event): ?>
+                            <tr><td><?= e(($event['athlete_name'] ?? '') ?: 'Não informado') ?></td><td><?= e(($event['team_name'] ?? '') ?: 'Não informada') ?></td><td><a href="<?= url('/campeonatos/' . (int) $championship['id'] . '/partidas/' . (int) $event['match_id']) ?>"><?= e(($event['home_team'] ?? '') ?: 'A definir') ?> × <?= e(($event['away_team'] ?? '') ?: 'A definir') ?></a></td><td><?= e(['gol'=>'Gol','gol_contra'=>'Gol contra','penalti_convertido'=>'Pênalti convertido','ponto'=>'Ponto','ataque'=>'Ataque','ace'=>'Ace','saque'=>'Saque','bloqueio'=>'Bloqueio'][$event['event_type'] ?? ''] ?? ($event['event_type'] ?? 'Evento')) ?></td><td><?= isset($event['minute']) ? (int) $event['minute'] . "'" : '—' ?></td></tr>
+                        <?php endforeach; ?></tbody>
+                    </table></div>
+                    <?php else: ?><p class="text-muted mb-0">Nenhum <?= $isGoalSport ? 'gol' : 'ponto' ?> individual registrado.</p><?php endif; ?>
+                </article>
             </section>
 
             <?php if ($isGoalSport || $cardEvents): ?>
