@@ -7,12 +7,17 @@ $awayName = (string) (($match['away_team_name'] ?? '') ?: ($match['away_athlete_
 $homeScore = $match['home_score'] !== null ? (int) $match['home_score'] : 0;
 $awayScore = $match['away_score'] !== null ? (int) $match['away_score'] : 0;
 $statusOptions = ['agendada' => 'Agendada', 'em_andamento' => 'Em andamento', 'finalizada' => 'Finalizada'];
-$eventOptions = ['ponto' => 'Ponto', 'saque' => 'Saque', 'bloqueio' => 'Bloqueio', 'substituicao' => 'Substituicao', 'cartao_amarelo' => 'Cartao amarelo', 'cartao_vermelho' => 'Cartao vermelho', 'observacao' => 'Observacao'];
+$sport = mb_strtolower((string) ($championship['sport_name'] ?? ''), 'UTF-8');
+$isGoalSport = in_array($sport, ['futebol', 'futsal', 'handebol'], true);
+$eventOptions = $isGoalSport
+    ? ['gol' => 'Gol', 'gol_contra' => 'Gol contra', 'penalti_convertido' => 'Pênalti convertido', 'penalti_perdido' => 'Pênalti perdido', 'cartao_amarelo' => 'Cartão amarelo', 'cartao_vermelho' => 'Cartão vermelho', 'substituicao' => 'Substituição', 'observacao' => 'Observação']
+    : ['ponto' => 'Ponto', 'saque' => 'Saque', 'bloqueio' => 'Bloqueio', 'substituicao' => 'Substituição', 'cartao_amarelo' => 'Cartão amarelo', 'cartao_vermelho' => 'Cartão vermelho', 'observacao' => 'Observação'];
 ?>
 
 <section class="sc-match-hero">
     <div class="container">
         <a class="sc-back-link" href="<?= url('/organizador/campeonatos/' . $championship['id'] . '/gerenciar#partidas') ?>"><i class="fa-solid fa-arrow-left"></i> Voltar ao campeonato</a>
+        <a class="btn btn-sm btn-outline-light ms-2" href="<?= url('/campeonatos/' . (int) $championship['id'] . '/partidas/' . (int) $match['id']) ?>"><i class="fa-solid fa-eye me-1"></i>Visualizar partida</a>
         <div class="sc-match-hero-card">
             <div class="sc-match-team-large"><span>Mandante</span><strong><?= e($homeName) ?></strong></div>
             <div class="sc-match-score-large" aria-label="Placar <?= e($homeName) ?> <?= $homeScore ?> x <?= $awayScore ?> <?= e($awayName) ?>"><b><?= $homeScore ?></b><span>x</span><b><?= $awayScore ?></b><small><?= e($statusOptions[$match['status'] ?? ''] ?? ($match['status'] ?? 'agendada')) ?></small></div>
@@ -83,7 +88,7 @@ $eventOptions = ['ponto' => 'Ponto', 'saque' => 'Saque', 'bloqueio' => 'Bloqueio
             </section>
 
             <div class="sc-dashboard-grid mt-3">
-                <section class="sc-panel">
+                <?php if (!$isGoalSport || $sets): ?><section class="sc-panel">
                     <div class="sc-panel-head"><h2>Sets</h2></div>
                     <form class="row g-2 mb-3" method="post" action="<?= url($actionBase . '/sets') ?>">
                         <?= csrf_field() ?>
@@ -96,7 +101,7 @@ $eventOptions = ['ponto' => 'Ponto', 'saque' => 'Saque', 'bloqueio' => 'Bloqueio
                     </form>
                     <?php foreach ($sets as $set): ?><p class="sc-log"><strong>Set <?= (int) $set['set_number'] ?></strong><span><?= (int) $set['home_score'] ?> x <?= (int) $set['away_score'] ?></span></p><?php endforeach; ?>
                     <?php if (!$sets): ?><p class="text-muted mb-0">Nenhum set registrado.</p><?php endif; ?>
-                </section>
+                </section><?php endif; ?>
 
                 <section class="sc-panel">
                     <div class="sc-panel-head"><h2>Sumula</h2></div>
