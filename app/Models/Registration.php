@@ -245,7 +245,20 @@ class Registration extends Model
              WHERE c.organizer_id = ?'
         );
         $stmt->execute([$organizerId]);
-        return $stmt->fetch() ?: [];
+        $stats = $stmt->fetch() ?: [];
+        $manual = $this->db->prepare(
+            'SELECT COUNT(a.id) AS manual_registrations,
+             COALESCE(SUM(CASE WHEN a.manual_payment_status = \'paid\' THEN a.manual_payment_amount ELSE 0 END), 0) AS manual_revenue,
+             COALESCE(SUM(CASE WHEN a.manual_payment_status = \'pending\' AND a.status NOT IN (\'rejeitado\', \'cancelado\') THEN a.manual_payment_amount ELSE 0 END), 0) AS manual_pending
+             FROM athletes a JOIN championships c ON c.id = a.championship_id
+             WHERE c.organizer_id = ? AND c.registration_type = \'individual\' AND a.user_id IS NULL'
+        );
+        $manual->execute([$organizerId]);
+        $manualStats = $manual->fetch() ?: [];
+        $stats['manual_registrations'] = (int) ($manualStats['manual_registrations'] ?? 0);
+        $stats['revenue'] = (float) ($stats['revenue'] ?? 0) + (float) ($manualStats['manual_revenue'] ?? 0);
+        $stats['pending_revenue'] = (float) ($stats['pending_revenue'] ?? 0) + (float) ($manualStats['manual_pending'] ?? 0);
+        return $stats;
     }
 
     private function championshipHasColumn(string $column): bool
