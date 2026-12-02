@@ -18,6 +18,7 @@ $eventOptions = $isGoalSport
     <div class="container">
         <a class="sc-back-link" href="<?= url('/organizador/campeonatos/' . $championship['id'] . '/gerenciar#partidas') ?>"><i class="fa-solid fa-arrow-left"></i> Voltar ao campeonato</a>
         <a class="btn btn-sm btn-outline-light ms-2" href="<?= url('/campeonatos/' . (int) $championship['id'] . '/partidas/' . (int) $match['id']) ?>"><i class="fa-solid fa-eye me-1"></i>Visualizar partida</a>
+        <a class="btn btn-warning btn-sm ms-2" href="#registrar-eventos"><i class="fa-solid fa-plus me-1"></i><?= $isGoalSport ? 'Adicionar gols e cartões' : 'Adicionar eventos' ?></a>
         <div class="sc-match-hero-card">
             <div class="sc-match-team-large"><span>Mandante</span><strong><?= e($homeName) ?></strong></div>
             <div class="sc-match-score-large" aria-label="Placar <?= e($homeName) ?> <?= $homeScore ?> x <?= $awayScore ?> <?= e($awayName) ?>"><b><?= $homeScore ?></b><span>x</span><b><?= $awayScore ?></b><small><?= e($statusOptions[$match['status'] ?? ''] ?? ($match['status'] ?? 'agendada')) ?></small></div>
@@ -63,6 +64,41 @@ $eventOptions = $isGoalSport
         </aside>
 
         <main class="sc-match-main">
+            <section class="sc-panel mb-3" id="registrar-eventos">
+                <div class="sc-panel-head"><div><span class="sc-eyebrow">Registro de acontecimentos</span><h2><?= $isGoalSport ? 'Registrar gols e cartões' : 'Registrar eventos da partida' ?></h2></div><span><?= count($events) ?> eventos</span></div>
+                <form class="row g-2 mb-3" method="post" action="<?= url($actionBase . '/eventos') ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="match_id" value="<?= (int) $match['id'] ?>">
+                    <input type="hidden" name="return_to" value="<?= e($returnTo) ?>">
+                    <div class="col-md-3"><label class="form-label">Tipo de evento</label><select class="form-select" name="event_type" required><option value="">Selecione</option><?php foreach ($eventOptions as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                    <div class="col-md-3"><label class="form-label">Equipe</label><select class="form-select" name="team_id"><option value="">Equipe</option><?php foreach ($teams as $team): ?><option value="<?= (int) $team['id'] ?>"><?= e($team['name']) ?></option><?php endforeach; ?></select></div>
+                    <div class="col-md-3"><label class="form-label">Jogador</label><select class="form-select" name="athlete_id"><option value="">Atleta</option><?php foreach ($athletes as $athlete): ?><option value="<?= (int) $athlete['id'] ?>"><?= e($athlete['name']) ?></option><?php endforeach; ?></select></div>
+                    <div class="col-md-1"><label class="form-label">Minuto</label><input class="form-control" type="number" min="0" name="minute" placeholder="Min"></div>
+                    <div class="col-md-1"><label class="form-label">Valor</label><input class="form-control" type="number" name="value" placeholder="Valor"></div>
+                    
+                    <div class="col-12"><label class="form-label">Observação (opcional)</label><input class="form-control" name="description" placeholder="Descrição do evento"></div><div class="col-12"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus me-1"></i>Adicionar evento</button></div>
+                </form>
+                <div class="sc-timeline">
+                    <?php foreach ($events as $event): ?>
+                        <?php $eventType = (string) ($event['event_type'] ?? 'observacao'); ?>
+                        <article class="sc-timeline-item">
+                            <span class="sc-time"><?= (int) ($event['minute'] ?? 0) ?>'</span>
+                            <i class="<?= str_contains($eventType, 'cartao') ? 'fa-solid fa-square' : 'fa-solid fa-volleyball' ?>" aria-hidden="true"></i>
+                            <div>
+                                <strong><?= e($eventOptions[$eventType] ?? $eventType) ?></strong>
+                                <p><?= e($event['athlete_name'] ?? '') ?> <?= !empty($event['team_name']) ? '- ' . e($event['team_name']) : '' ?></p>
+                                <?php if (!empty($event['description'])): ?><small><?= e($event['description']) ?></small><?php endif; ?>
+                                <form class="mt-2" method="post" action="<?= url($actionBase . '/eventos/' . $event['id'] . '/excluir') ?>" onsubmit="return confirm('Excluir evento da partida?')">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="return_to" value="<?= e($returnTo) ?>">
+                                    <button class="btn btn-sm btn-outline-danger">Excluir</button>
+                                </form>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                    <?php if (!$events): ?><p class="text-muted mb-0">Nenhum evento registrado nesta partida.</p><?php endif; ?>
+                </div>
+            </section>
             <section class="sc-panel">
                 <div class="sc-panel-head"><div><span class="sc-eyebrow">Partida</span><h2>Editar dados do jogo</h2></div></div>
                 <form class="row g-3" method="post" action="<?= url($actionBase . '/jogos') ?>">
@@ -117,41 +153,7 @@ $eventOptions = $isGoalSport
                 </section>
             </div>
 
-            <section class="sc-panel mt-3">
-                <div class="sc-panel-head"><div><span class="sc-eyebrow">Timeline</span><h2>Eventos da partida</h2></div><span><?= count($events) ?> eventos</span></div>
-                <form class="row g-2 mb-3" method="post" action="<?= url($actionBase . '/eventos') ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="match_id" value="<?= (int) $match['id'] ?>">
-                    <input type="hidden" name="return_to" value="<?= e($returnTo) ?>">
-                    <div class="col-md-3"><select class="form-select" name="event_type"><?php foreach ($eventOptions as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
-                    <div class="col-md-3"><select class="form-select" name="team_id"><option value="">Equipe</option><?php foreach ($teams as $team): ?><option value="<?= (int) $team['id'] ?>"><?= e($team['name']) ?></option><?php endforeach; ?></select></div>
-                    <div class="col-md-3"><select class="form-select" name="athlete_id"><option value="">Atleta</option><?php foreach ($athletes as $athlete): ?><option value="<?= (int) $athlete['id'] ?>"><?= e($athlete['name']) ?></option><?php endforeach; ?></select></div>
-                    <div class="col-md-1"><input class="form-control" type="number" min="0" name="minute" placeholder="Min"></div>
-                    <div class="col-md-1"><input class="form-control" type="number" name="value" placeholder="Valor"></div>
-                    <div class="col-md-1"><button class="btn btn-primary w-100"><i class="fa-solid fa-plus"></i></button></div>
-                    <div class="col-12"><input class="form-control" name="description" placeholder="Descricao"></div>
-                </form>
-                <div class="sc-timeline">
-                    <?php foreach ($events as $event): ?>
-                        <?php $eventType = (string) ($event['event_type'] ?? 'observacao'); ?>
-                        <article class="sc-timeline-item">
-                            <span class="sc-time"><?= (int) ($event['minute'] ?? 0) ?>'</span>
-                            <i class="<?= str_contains($eventType, 'cartao') ? 'fa-solid fa-square' : 'fa-solid fa-volleyball' ?>" aria-hidden="true"></i>
-                            <div>
-                                <strong><?= e($eventOptions[$eventType] ?? $eventType) ?></strong>
-                                <p><?= e($event['athlete_name'] ?? '') ?> <?= !empty($event['team_name']) ? '- ' . e($event['team_name']) : '' ?></p>
-                                <?php if (!empty($event['description'])): ?><small><?= e($event['description']) ?></small><?php endif; ?>
-                                <form class="mt-2" method="post" action="<?= url($actionBase . '/eventos/' . $event['id'] . '/excluir') ?>" onsubmit="return confirm('Excluir evento da partida?')">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="return_to" value="<?= e($returnTo) ?>">
-                                    <button class="btn btn-sm btn-outline-danger">Excluir</button>
-                                </form>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                    <?php if (!$events): ?><p class="text-muted mb-0">Nenhum evento registrado nesta partida.</p><?php endif; ?>
-                </div>
-            </section>
+
         </main>
     </div>
 </section>
