@@ -85,7 +85,7 @@ foreach ($standings as $row) {
 
     <div class="competition-tabs mt-4">
         <ul class="nav nav-pills flex-nowrap" role="tablist">
-            <?php foreach (['resumo' => 'Visao geral', 'inscricoes' => 'Inscricoes', 'equipes' => 'Equipes', 'atletas' => 'Atletas', 'partidas' => 'Partidas', 'classificacao' => 'Classificacao', 'artilharia' => 'Artilharia', 'estatisticas' => 'Estatisticas'] as $key => $label): ?>
+            <?php foreach (['resumo' => 'Visao geral', 'inscricoes' => 'Inscricoes', 'equipes' => 'Equipes', 'atletas' => 'Atletas', 'partidas' => 'Partidas', 'classificacao' => 'Classificacao', 'mata-mata' => 'Mata-mata', 'artilharia' => 'Artilharia', 'estatisticas' => 'Estatisticas'] as $key => $label): ?>
                 <li class="nav-item"><button class="nav-link <?= $key === 'resumo' ? 'active' : '' ?>" data-bs-toggle="pill" data-bs-target="#<?= e($key) ?>" type="button"><?= e($label) ?></button></li>
             <?php endforeach; ?>
         </ul>
@@ -347,6 +347,9 @@ foreach ($standings as $row) {
                                 <div class="col-md-2"><input class="form-control" name="referee" value="<?= e($match['referee'] ?? '') ?>" placeholder="Arbitro"></div>
                                 <div class="col-md-2"><select class="form-select" name="status"><?php foreach ($matchStatuses as $value => $label): ?><option value="<?= e($value) ?>" <?= ($match['status'] ?? '') === $value ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
                                 <div class="col-12"><textarea class="form-control" name="notes" rows="2" placeholder="Observacoes"><?= e($match['notes'] ?? '') ?></textarea></div>
+                                <input type="hidden" name="home_athlete_id" value="<?= (int) ($match['home_athlete_id'] ?? 0) ?>"><input type="hidden" name="away_athlete_id" value="<?= (int) ($match['away_athlete_id'] ?? 0) ?>">
+                                <div class="col-md-8"><label class="form-label">Próxima partida (mata-mata)</label><select class="form-select" name="next_match_id"><option value="">Sem vínculo</option><?php foreach ($matches as $target): if ((int)$target['id'] === (int)$match['id']) continue; if (($target['status'] ?? '') !== 'agendada' && (int)($match['next_match_id'] ?? 0) !== (int)$target['id']) continue; ?><option value="<?= (int)$target['id'] ?>" <?= (int)($match['next_match_id'] ?? 0) === (int)$target['id'] ? 'selected' : '' ?>><?= e($target['phase'] . ' · ' . $matchName($target)) ?> (#<?= (int)$target['id'] ?>)</option><?php endforeach; ?></select></div>
+                                <div class="col-md-4"><label class="form-label">Vaga do vencedor</label><select class="form-select" name="next_match_position"><option value="home" <?= ($match['next_match_position'] ?? '') === 'home' ? 'selected' : '' ?>>Equipe 1</option><option value="away" <?= ($match['next_match_position'] ?? '') === 'away' ? 'selected' : '' ?>>Equipe 2</option></select></div>
                                 <div class="col-12"><button class="btn btn-sm btn-primary">Salvar partida</button></div>
                             </form>
                         </div>
@@ -365,6 +368,65 @@ foreach ($standings as $row) {
                 </div>
             <?php endforeach; ?>
             <?php if (!$standings): ?><div class="panel"><p class="text-muted mb-0">Classificacao ainda nao disponivel.</p></div><?php endif; ?>
+        </div>
+
+        <div class="tab-pane fade" id="mata-mata">
+            <?php
+            $koPhases = array_slice($phaseOptions, 2, null, true);
+            $koAliases = ['quartas'=>'Quartas de final','oitavas'=>'Oitavas de final','semifinal'=>'Semifinais','semi final'=>'Semifinais','semi-final'=>'Semifinais','terceiro lugar'=>'Disputa de 3º lugar','3º lugar'=>'Disputa de 3º lugar','mata mata'=>'Mata-mata'];
+            foreach ($koPhases as $phaseKey => $phaseTitle) $koAliases[mb_strtolower($phaseKey,'UTF-8')] = $phaseKey;
+            $koGroups = array_fill_keys(array_keys($koPhases), []);
+            foreach ($matches as $koGame) {
+                $koKey = $koAliases[mb_strtolower(trim((string) ($koGame['phase'] ?? '')), 'UTF-8')] ?? '';
+                if (isset($koGroups[$koKey])) $koGroups[$koKey][] = $koGame;
+            }
+            $koGroups = array_filter($koGroups);
+            $koOrder = array_flip(array_keys($koPhases));
+            $koGames = [];
+            foreach ($koGroups as $group) foreach ($group as $game) $koGames[] = $game;
+            ?>
+            <style>
+            #mata-mata .ko-manager-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+            #mata-mata .ko-manager-col{min-width:0;background:#f6f8fc;border:1px solid #dce5ef;border-radius:10px;padding:10px}
+            #mata-mata .ko-manager-title{background:#132d50;color:white;border-radius:7px;padding:10px;text-align:center;font-size:.95rem;margin:0 0 12px}
+            #mata-mata .ko-manager-match{background:white;border:1px solid #dce5ef;border-radius:8px;padding:10px;margin-bottom:10px}
+            #mata-mata .ko-manager-side{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;background:#eef2f7;border-radius:5px;margin:5px 0;overflow-wrap:anywhere}
+            #mata-mata .ko-manager-win{background:#e1f6e5;color:#14532d;font-weight:700}
+            #mata-mata .ko-manager-score{min-width:30px;text-align:center;font-weight:800}
+            </style>
+            <div class="section-heading"><div><h2><i class="fa-solid fa-sitemap me-2"></i>Mata-mata</h2><span>Crie e acompanhe confrontos eliminatórios.</span></div><a class="btn btn-outline-primary" href="<?= url('/campeonatos/' . $championship['id']) ?>">Página pública</a></div>
+            <details class="panel mb-3" open>
+                <summary class="fw-bold text-primary mb-3"><i class="fa-solid fa-plus me-2"></i>Adicionar confronto</summary>
+                <form method="post" action="<?= url($actionBase . '/jogos') ?>" class="row g-3">
+                    <?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($currentUrl . '#mata-mata') ?>"><input type="hidden" name="status" value="agendada">
+                    <div class="col-md-4"><label class="form-label">Fase eliminatória</label><select class="form-select" name="phase" required><?php foreach ($koPhases as $key=>$label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                    <div class="col-md-4"><label class="form-label">Equipe 1</label><select class="form-select" name="home_team_id"><option value="">A definir</option><?php foreach ($teams as $team): ?><option value="<?= (int)$team['id'] ?>"><?= e($team['name']) ?></option><?php endforeach; ?></select></div>
+                    <div class="col-md-4"><label class="form-label">Equipe 2</label><select class="form-select" name="away_team_id"><option value="">A definir</option><?php foreach ($teams as $team): ?><option value="<?= (int)$team['id'] ?>"><?= e($team['name']) ?></option><?php endforeach; ?></select></div>
+                    <div class="col-md-3"><label class="form-label">Data</label><input class="form-control" name="match_date" type="date"></div>
+                    <div class="col-md-3"><label class="form-label">Horário</label><input class="form-control" name="match_time" type="time"></div>
+                    <div class="col-md-6"><label class="form-label">Local</label><input class="form-control" name="venue" placeholder="Local da partida"></div>
+                    <div class="col-md-8"><label class="form-label">Próxima partida (opcional)</label><select class="form-select" name="next_match_id"><option value="">Sem vínculo</option><?php foreach ($koGames as $target): if (($target['status'] ?? '') !== 'agendada') continue; ?><option value="<?= (int)$target['id'] ?>"><?= e($target['phase'] . ' · ' . $matchName($target)) ?> (#<?= (int)$target['id'] ?>)</option><?php endforeach; ?></select><small class="text-muted">Crie primeiro a partida de destino, por exemplo a final. Depois vincule a semifinal.</small></div>
+                    <div class="col-md-4"><label class="form-label">Vaga do vencedor</label><select class="form-select" name="next_match_position"><option value="home">Equipe 1</option><option value="away">Equipe 2</option></select></div>
+                    <div class="col-12"><button class="btn btn-primary"><i class="fa-solid fa-plus me-1"></i>Criar confronto</button></div>
+                </form>
+            </details>
+            <?php if (!$koGroups): ?><div class="panel text-muted">Nenhuma partida eliminatória cadastrada. Crie os confrontos acima para montar a chave.</div><?php endif; ?>
+            <div class="ko-manager-grid">
+            <?php foreach ($koGroups as $key=>$group): ?>
+                <section class="ko-manager-col"><h3 class="ko-manager-title"><?= e($koPhases[$key]) ?> · <?= count($group) ?> jogo(s)</h3>
+                    <?php foreach ($group as $game): ?>
+                        <article class="ko-manager-match">
+                            <div class="small text-muted mb-2"><?= e($matchStatuses[$game['status']] ?? $game['status']) ?></div>
+                            <?php foreach (['home','away'] as $side): $winner = ($game['status'] ?? '') === 'finalizada' && ((int)($game['winner_team_id'] ?? 0) > 0 && (int)($game[$side.'_team_id'] ?? 0) === (int)$game['winner_team_id'] || (int)($game['winner_athlete_id'] ?? 0) > 0 && (int)($game[$side.'_athlete_id'] ?? 0) === (int)$game['winner_athlete_id']); ?>
+                            <div class="ko-manager-side <?= $winner ? 'ko-manager-win' : '' ?>"><span><?= $winner ? '✓ ' : '' ?><?= e($game[$side.'_team_name'] ?? $game[$side.'_athlete_name'] ?? 'A definir') ?></span><strong class="ko-manager-score"><?= e((string)($game[$side.'_score'] ?? '—')) ?></strong></div>
+                            <?php endforeach; ?>
+                            <?php if (!empty($game['next_match_id'])): ?><p class="small text-muted mb-1">Vencedor avança para jogo #<?= (int)$game['next_match_id'] ?>.</p><?php endif; ?>
+                            <a class="btn btn-sm btn-outline-primary w-100 mt-2" href="<?= url('/organizador/campeonatos/' . $championship['id'] . '/partidas/' . $game['id'] . '/gerenciar') ?>">Gerenciar partida</a>
+                        </article>
+                    <?php endforeach; ?>
+                </section>
+            <?php endforeach; ?>
+            </div>
         </div>
 
         <div class="tab-pane fade" id="artilharia">
