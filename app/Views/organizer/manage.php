@@ -87,13 +87,13 @@ foreach ($standings as $row) {
             <div class="row g-3">
                 <div class="col-lg-8">
                     <div class="panel h-100">
-                        <div class="section-heading"><h2>Visao geral</h2><span><?= e($summary['status']) ?></span></div>
+                        <div class="section-heading"><h2>Visao geral</h2><span class="badge text-bg-primary"><?= e(championship_status_label($championship)) ?></span></div>
                         <div class="progress-steps">
                             <?php foreach ($summary['steps'] as $step): ?>
-                                <div class="progress-step <?= e($step['state']) ?>"><i class="fa-solid <?= $step['state'] === 'done' ? 'fa-check' : ($step['state'] === 'problem' ? 'fa-triangle-exclamation' : 'fa-clock') ?>"></i><span><?= e($step['label']) ?></span></div>
+                                <div class="progress-step <?= e($step['state']) ?>"><i class="fa-solid <?= $step['state'] === 'done' ? 'fa-check' : ($step['state'] === 'problem' ? 'fa-triangle-exclamation' : 'fa-clock') ?>"></i><span><?= e($step['label'] === 'Campeonato encerrado' && $step['state'] !== 'done' ? 'Encerramento ainda pendente' : $step['label']) ?></span><small class="ms-2 text-muted"><?= $step['state'] === 'done' ? 'Concluído' : ($step['state'] === 'problem' ? 'Requer atenção' : 'Pendente') ?></small></div>
                             <?php endforeach; ?>
                         </div>
-                        <div class="quick-actions mt-4">
+                        <div class="quick-actions mt-4"><button type="button" class="btn btn-warning" data-pc-open-tab="#partidas"><i class="fa-solid fa-list-check me-1"></i>Registrar eventos e placares</button>
                             <button class="btn btn-primary" data-pc-open-tab="#equipes" data-pc-open-collapse="#teamCreateForm"><i class="fa-solid fa-shield-halved"></i> + Adicionar equipe</button>
                             <button class="btn btn-primary" data-pc-open-tab="#atletas" data-pc-open-collapse="#athleteCreateForm"><i class="fa-solid fa-user-plus"></i> + Adicionar atleta</button>
                             <button class="btn btn-primary" data-pc-open-tab="#partidas" data-pc-open-collapse="#matchCreateForm"><i class="fa-solid fa-calendar-plus"></i> + Adicionar partida</button>
@@ -288,6 +288,7 @@ foreach ($standings as $row) {
                             <p><i class="fa-solid fa-location-dot"></i> <?= e($match['venue'] ?? 'Local indefinido') ?><?= !empty($match['court_or_field']) ? ' · ' . e($match['court_or_field']) : '' ?></p>
                             <div class="d-flex flex-wrap gap-2">
                                 <a class="btn btn-sm btn-primary" href="<?= url('/organizador/campeonatos/' . $championship['id'] . '/partidas/' . $match['id'] . '/gerenciar') ?>">Gerenciar</a>
+                                <a class="btn btn-sm btn-warning" href="<?= url('/organizador/campeonatos/' . (int) $championship['id'] . '/partidas/' . (int) $match['id'] . '/gerenciar') ?>#registrar-eventos"><i class="fa-solid fa-plus me-1"></i><?= in_array(mb_strtolower((string) ($championship['sport_name'] ?? ''), 'UTF-8'), ['futebol', 'futsal', 'handebol'], true) ? 'Adicionar gols e cartões' : 'Adicionar eventos' ?></a>
                                 <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#matchEdit<?= (int) $match['id'] ?>">Editar</button>
                                 <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#matchScore<?= (int) $match['id'] ?>"><i class="fa-solid fa-clipboard-check me-1"></i>Registrar placar</button>
                                 <a class="btn btn-sm btn-outline-primary" href="<?= url('/campeonatos/' . $championship['id'] . '/partidas/' . $match['id']) ?>">Visualizar</a>
