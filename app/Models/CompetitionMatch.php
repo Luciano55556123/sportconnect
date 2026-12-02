@@ -120,9 +120,44 @@ class CompetitionMatch extends Model
         return (int) $stmt->fetchColumn();
     }
 
+    public function saveWithOptionalResult(array $data, int $championshipId): int
+    {
+        $home = trim((string) ($data['home_score'] ?? ''));
+        $away = trim((string) ($data['away_score'] ?? ''));
+        if ($home === '' && $away === '') return $this->save($data, $championshipId);
+        foreach ([$home, $away] as $score) {
+            if (filter_var($score, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 2147483647]]) === false) {
+                throw new \InvalidArgumentException('Preencha os dois placares com números inteiros não negativos ou deixe ambos em branco.');
+            }
+        }
+        if ((!empty($data['home_team_id']) && !empty($data['away_team_id'])) === false
+            && (!empty($data['home_athlete_id']) && !empty($data['away_athlete_id'])) === false) {
+            throw new \InvalidArgumentException('Selecione os dois participantes antes de registrar o placar.');
+        }
+        $phase = mb_strtolower(trim((string) ($data['phase'] ?? '')), 'UTF-8');
+        $elimination = in_array($phase, ['repescagem','mata-mata','mata mata','oitavas','oitavas de final','quartas','quartas de final','semifinal','semifinais','semi-final','semi final','disputa de 3º lugar','terceiro lugar','3º lugar','final'], true);
+        $resultStatus = ($data['score_status'] ?? '') === 'em_andamento' ? 'em_andamento' : 'finalizada';
+        if ($elimination && $resultStatus === 'finalizada' && (int) $home === (int) $away) {
+            throw new \InvalidArgumentException('Uma partida eliminatória finalizada precisa ter um vencedor.');
+        }
+        $this->db->beginTransaction();
+        try {
+            $data['status'] = $resultStatus;
+            $id = $this->save($data, $championshipId);
+            if (!$id) throw new \RuntimeException('Partida não encontrada.');
+            $this->recordResult($id, $championshipId, ['home_score' => $home, 'away_score' => $away, 'status' => $resultStatus]);
+            $this->db->commit();
+            return $id;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $exception;
+        }
+    }
+
     public function recordResult(int $id, int $championshipId, array $data): void
     {
-        $this->db->beginTransaction();
+        $startedTransaction = !$this->db->inTransaction();
+        if ($startedTransaction) $this->db->beginTransaction();
         try {
             // Serializa correcoes concorrentes da mesma partida.
             $lock = $this->db->prepare(
@@ -169,9 +204,9 @@ class CompetitionMatch extends Model
             (new Standing())->recalculate($championshipId);
             (new AthleteStatistic())->recalculate($championshipId);
 
-            $this->db->commit();
+            if ($startedTransaction) $this->db->commit();
         } catch (\Throwable $exception) {
-            $this->db->rollBack();
+            if ($startedTransaction && $this->db->inTransaction()) $this->db->rollBack();
             error_log($exception->getMessage());
             throw $exception;
         }
