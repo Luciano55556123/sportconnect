@@ -9,8 +9,8 @@ class Registration extends Model
     public function create(array $data): int
     {
         $sql = 'INSERT INTO registrations
-            (championship_id, user_id, name, phone, email, team, category, city, cpf, notes, proof_file, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+            (championship_id, user_id, name, phone, email, team, category, city, cpf, notes, proof_file, status, registration_type)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
         if ($this->db->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'pgsql') {
             $sql .= ' RETURNING id';
         }
@@ -18,7 +18,7 @@ class Registration extends Model
         $stmt->execute([
             $data['championship_id'], $data['user_id'], $data['name'], $data['phone'], $data['email'],
             $data['team'], $data['category'], $data['city'], $data['cpf'], $data['notes'], $data['proof_file'],
-            $data['status'] ?? 'pendente',
+            $data['status'] ?? 'pendente', $data['registration_type'] ?? 'individual',
         ]);
         if ($this->db->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'pgsql') {
             return (int) $stmt->fetchColumn();
@@ -182,6 +182,21 @@ class Registration extends Model
         return (int) $stmt->fetchColumn();
     }
 
+    public function linkApprovedTeam(int $id, int $organizerId): void
+    {
+        $stmt = $this->db->prepare("SELECT r.* FROM registrations r JOIN championships c ON c.id = r.championship_id
+            WHERE r.id = ? AND c.organizer_id = ? AND r.status = 'aprovado' AND c.registration_type = 'team' FOR UPDATE OF r");
+        $stmt->execute([$id, $organizerId]);
+        $row = $stmt->fetch();
+        if (!$row || !empty($row['team_id'])) return;
+        $name = trim((string) ($row['team'] ?? ''));
+        if ($name === '') throw new \InvalidArgumentException('Informe o nome da equipe.');
+        $teamId = (new Team())->save(['name' => $name, 'city' => $row['city'], 'responsible_name' => $row['name'], 'responsible_phone' => $row['phone'], 'status' => 'aprovado'], (int) $row['championship_id']);
+        if (!$teamId) throw new \RuntimeException('Não foi possível cadastrar a equipe.');
+        $link = $this->db->prepare("UPDATE registrations SET team_id = ?, registration_type = 'team' WHERE id = ?");
+        $link->execute([$teamId, $id]);
+    }
+
     public function setStatus(int $id, string $status, int $organizerId): bool
     {
         if (!in_array($status, ['pendente', 'aprovado', 'rejeitado', 'cancelado'], true)) {
@@ -225,6 +240,7 @@ class Registration extends Model
             $team->execute([$status, $id, $organizerId, 'team']);
         }
 
+        if ($updated && $status === 'aprovado') $this->linkApprovedTeam($id, $organizerId);
         return $updated;
     }
 
