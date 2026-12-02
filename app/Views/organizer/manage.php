@@ -289,8 +289,19 @@ foreach ($standings as $row) {
                             <div class="d-flex flex-wrap gap-2">
                                 <a class="btn btn-sm btn-primary" href="<?= url('/organizador/campeonatos/' . $championship['id'] . '/partidas/' . $match['id'] . '/gerenciar') ?>">Gerenciar</a>
                                 <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#matchEdit<?= (int) $match['id'] ?>">Editar</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#matchScore<?= (int) $match['id'] ?>"><i class="fa-solid fa-clipboard-check me-1"></i>Registrar placar</button>
                                 <a class="btn btn-sm btn-outline-primary" href="<?= url('/campeonatos/' . $championship['id'] . '/partidas/' . $match['id']) ?>">Visualizar</a>
                                 <form method="post" action="<?= url($actionBase . '/jogos/' . $match['id'] . '/excluir') ?>" onsubmit="return confirm('Excluir partida sem resultado, sets ou eventos?')"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger">Excluir</button></form>
+                            </div>
+                            <div class="collapse mt-3" id="matchScore<?= (int) $match['id'] ?>">
+                                <form class="border rounded p-3 row g-3" method="post" action="<?= url($actionBase . '/resultados/' . (int) $match['id']) ?>">
+                                    <?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($currentUrl . '#partidas') ?>">
+                                    <div class="col-12"><h4 class="h6 mb-0">Placar da partida</h4><small class="text-muted">Defina os participantes em Editar antes de registrar o resultado. Para detalhar sets e eventos, utilize Gerenciar.</small></div>
+                                    <div class="col-6 col-md-3"><label class="form-label"><?= e($match['home_team_name'] ?? $match['home_athlete_name'] ?? 'Mandante') ?></label><input class="form-control" type="number" name="home_score" min="0" step="1" required value="<?= e((string) ($match['home_score'] ?? '')) ?>" placeholder="Placar"></div>
+                                    <div class="col-6 col-md-3"><label class="form-label"><?= e($match['away_team_name'] ?? $match['away_athlete_name'] ?? 'Visitante') ?></label><input class="form-control" type="number" name="away_score" min="0" step="1" required value="<?= e((string) ($match['away_score'] ?? '')) ?>" placeholder="Placar"></div>
+                                    <div class="col-md-4"><label class="form-label">Situação do resultado</label><select class="form-select" name="status"><option value="finalizada" <?= ($match['status'] ?? '') !== 'em_andamento' ? 'selected' : '' ?>>Finalizada</option><option value="em_andamento" <?= ($match['status'] ?? '') === 'em_andamento' ? 'selected' : '' ?>>Em andamento</option></select></div>
+                                    <div class="col-12"><button class="btn btn-primary" type="submit">Salvar placar</button></div>
+                                </form>
                             </div>
                             <form id="matchEdit<?= (int) $match['id'] ?>" class="collapse row g-2 mt-3" method="post" action="<?= url($actionBase . '/jogos') ?>">
                                 <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $match['id'] ?>"><input type="hidden" name="return_to" value="<?= e($currentUrl . '#partidas') ?>">
