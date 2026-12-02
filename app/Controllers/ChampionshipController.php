@@ -128,6 +128,9 @@ class ChampionshipController extends Controller
                 throw new \DomainException('Nao ha mais vagas disponiveis para este campeonato.');
             }
 
+            if (($lockedChampionship['registration_type'] ?? '') === 'team' && trim((string) ($_POST['team'] ?? '')) === '') {
+                throw new \DomainException('Informe o nome da equipe.');
+            }
             $step = 'create registration';
             $registrationId = $registrationModel->create([
             'championship_id' => $championshipId,
@@ -141,6 +144,7 @@ class ChampionshipController extends Controller
             'cpf' => trim((string) ($_POST['cpf'] ?? '')),
             'notes' => trim((string) ($_POST['notes'] ?? '')),
             'proof_file' => null,
+            'registration_type' => ($lockedChampionship['registration_type'] ?? '') === 'team' ? 'team' : 'individual',
             'status' => 'pendente',
         ]);
             if ($isPaid) {
