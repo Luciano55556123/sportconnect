@@ -35,12 +35,21 @@ foreach ($athletes as $athlete) {
     $key = $athlete['team_name'] ?: 'Sem equipe';
     $athletesByTeam[$key][] = $athlete;
 }
+$phaseOptions = ['Fase unica' => 'Fase única', 'Classificatoria' => 'Fase classificatória / grupos', 'Repescagem' => 'Repescagem', 'Mata-mata' => 'Mata-mata', 'Oitavas de final' => 'Oitavas de final', 'Quartas de final' => 'Quartas de final', 'Semifinais' => 'Semifinais', 'Disputa de 3º lugar' => 'Disputa de 3º lugar', 'Final' => 'Final'];
 $matchesByRound = [];
 foreach ($matches as $match) {
     $round = $match['round_number'] !== null ? 'Rodada ' . (int) $match['round_number'] : 'Sem rodada';
+    $phase = (string) ($match['phase'] ?? 'Fase unica');
+    $phaseTitle = $phaseOptions[$phase] ?? $phase;
+    $round = $phaseTitle . ' · ' . $round;
     $matchesByRound[$round][] = $match;
 }
-ksort($matchesByRound);
+uksort($matchesByRound, static function (string $a, string $b) use ($phaseOptions): int {
+    $order = array_values($phaseOptions);
+    $ai = array_search(explode(' · ', $a)[0], $order, true);
+    $bi = array_search(explode(' · ', $b)[0], $order, true);
+    return (($ai === false ? 99 : $ai) <=> ($bi === false ? 99 : $bi)) ?: strnatcasecmp($a, $b);
+});
 $standingsByGroup = [];
 foreach ($standings as $row) {
     $standingsByGroup[$row['group_name'] ?: 'Geral'][] = $row;
@@ -267,7 +276,7 @@ foreach ($standings as $row) {
             <div class="section-heading"><div><h2>Partidas</h2><span><?= count($matches) ?> cadastradas</span></div><button class="btn btn-primary" data-pc-open-tab="#partidas" data-pc-open-collapse="#matchCreateForm">+ Adicionar partida</button></div>
             <form id="matchCreateForm" class="panel row g-3 collapse mb-3" method="post" action="<?= url($actionBase . '/jogos') ?>">
                 <?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($currentUrl . '#partidas') ?>">
-                <div class="col-md-2"><label class="form-label">Fase</label><input class="form-control" name="phase" value="Fase unica"></div>
+                <div class="col-md-2"><label class="form-label">Fase</label><select class="form-select" name="phase" required><?php foreach ($phaseOptions as $phaseValue => $phaseLabel): ?><option value="<?= e($phaseValue) ?>"><?= e($phaseLabel) ?></option><?php endforeach; ?></select></div>
                 <div class="col-md-2"><label class="form-label">Grupo</label><input class="form-control" name="group_name"></div>
                 <div class="col-md-1"><label class="form-label">Rodada</label><input class="form-control" type="number" name="round_number"></div>
                 <div class="col-md-3"><label class="form-label">Mandante</label><select class="form-select" name="home_team_id"><option value="">A definir</option><?php foreach ($teams as $team): ?><option value="<?= (int) $team['id'] ?>"><?= e($team['name']) ?></option><?php endforeach; ?></select></div>
@@ -326,7 +335,7 @@ foreach ($standings as $row) {
                             </div>
                             <form id="matchEdit<?= (int) $match['id'] ?>" class="collapse row g-2 mt-3" method="post" action="<?= url($actionBase . '/jogos') ?>">
                                 <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $match['id'] ?>"><input type="hidden" name="return_to" value="<?= e($currentUrl . '#partidas') ?>">
-                                <div class="col-md-2"><input class="form-control" name="phase" value="<?= e($match['phase'] ?? '') ?>" placeholder="Fase"></div>
+                                <div class="col-md-2"><label class="form-label">Fase</label><select class="form-select" name="phase" required><?php $currentPhase = (string) ($match['phase'] ?? 'Fase unica'); if (!isset($phaseOptions[$currentPhase])): ?><option selected value="<?= e($currentPhase) ?>"><?= e($currentPhase) ?></option><?php endif; ?><?php foreach ($phaseOptions as $phaseValue => $phaseLabel): ?><option value="<?= e($phaseValue) ?>" <?= $currentPhase === $phaseValue ? 'selected' : '' ?>><?= e($phaseLabel) ?></option><?php endforeach; ?></select></div>
                                 <div class="col-md-2"><input class="form-control" name="group_name" value="<?= e($match['group_name'] ?? '') ?>" placeholder="Grupo"></div>
                                 <div class="col-md-1"><input class="form-control" type="number" name="round_number" value="<?= e((string) ($match['round_number'] ?? '')) ?>" placeholder="Rod."></div>
                                 <div class="col-md-3"><select class="form-select" name="home_team_id"><option value="">A definir</option><?php foreach ($teams as $team): ?><option value="<?= (int) $team['id'] ?>" <?= (int) ($match['home_team_id'] ?? 0) === (int) $team['id'] ? 'selected' : '' ?>><?= e($team['name']) ?></option><?php endforeach; ?></select></div>
