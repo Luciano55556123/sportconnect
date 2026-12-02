@@ -290,7 +290,6 @@ class CompetitionManagementController extends Controller
         $matches = (new CompetitionMatch())->byChampionship($id);
         $events = (new MatchEvent())->byChampionship($id);
         $registrations = new Registration();
-        $isTeamRegistration = ($championship['registration_type'] ?? '') === 'team';
         $approvedTeams = $registrations->countApprovedTeamsForChampionship($id);
         $approvedIndividualRegistrations = $registrations->countApprovedIndividualRegistrationsForChampionship($id);
         $flatEvents = array_merge(...array_values($events ?: [[]]));
@@ -313,8 +312,8 @@ class CompetitionManagementController extends Controller
         }
 
         return [
-            'teams_count' => $isTeamRegistration ? count($teams) : $approvedTeams,
-            'athletes_count' => $isTeamRegistration ? count($athletes) : $approvedIndividualRegistrations,
+            'teams_count' => count($teams),
+            'athletes_count' => count($athletes),
             'real_teams_count' => count($teams),
             'real_athletes_count' => count($athletes),
             'approved_teams_count' => $approvedTeams,
