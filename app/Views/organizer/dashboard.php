@@ -8,7 +8,8 @@ $metrics = [
     ['fa-trophy', 'Campeonatos', (int) ($stats['total_championships'] ?? 0), 'Total de eventos cadastrados'],
     ['fa-calendar-check', 'Ativos', $active, 'Eventos ativos'],
     ['fa-user-plus', 'Inscrições online', (int) ($stats['total_registrations'] ?? 0), 'Registros de inscrição'],
-    ['fa-wallet', 'Arrecadado', 'R$ ' . number_format((float) ($stats['revenue'] ?? 0), 2, ',', '.'), 'Receita registrada'],
+    ['fa-wallet', 'Arrecadação confirmada', 'R$ ' . number_format((float) ($stats['revenue'] ?? 0), 2, ',', '.'), 'Pagamentos confirmados'],
+    ['fa-clock', 'Aguardando pagamento', 'R$ ' . number_format((float) ($stats['pending_revenue'] ?? 0), 2, ',', '.'), 'Valores ainda não confirmados'],
 ];
 ?>
 <section class="page-band">
@@ -20,7 +21,7 @@ $metrics = [
 <section class="container py-4">
     <div class="row g-3 mb-4">
         <?php foreach ($metrics as [$icon, $label, $value, $description]): ?>
-            <div class="col-6 col-lg-3">
+            <div class="col-6 col-lg">
                 <div class="panel h-100 p-3">
                     <div class="d-flex align-items-center gap-2 mb-2 text-primary"><i class="fa-solid <?= e($icon) ?>"></i><span class="small fw-semibold text-muted"><?= e($label) ?></span></div>
                     <div class="fs-3 fw-bold text-primary text-break"><?= e((string) $value) ?></div>
