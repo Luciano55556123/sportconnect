@@ -50,6 +50,44 @@ class CompetitionMatch extends Model
         $payload = $this->payload($data, $championshipId);
         $this->validateParticipants($payload, $championshipId);
 
+        // Validate the next-round link before saving; do not allow self-links or cycles.
+        if (!empty($payload['next_match_id'])) {
+            $sourceId = (int) ($data['id'] ?? 0);
+            $targetId = (int) $payload['next_match_id'];
+            if (empty($payload['next_match_position'])) {
+                throw new \InvalidArgumentException('Selecione a vaga do vencedor na próxima partida.');
+            }
+            $existing = $sourceId ? $this->findInChampionship($sourceId, $championshipId) : null;
+            $unchanged = $existing && (int) ($existing['next_match_id'] ?? 0) === $targetId
+                && ($existing['next_match_position'] ?? '') === $payload['next_match_position'];
+            if (!$unchanged) {
+                $target = $this->findInChampionship($targetId, $championshipId);
+                if (!$target || ($target['status'] ?? '') !== 'agendada') {
+                    throw new \InvalidArgumentException('A partida de destino precisa estar agendada.');
+                }
+                if ($existing && ($existing['status'] ?? '') === 'finalizada') {
+                    throw new \InvalidArgumentException('Não altere o avanço de uma partida já finalizada.');
+                }
+                $slot = $payload['next_match_position'];
+                if (!empty($target[$slot . '_team_id']) || !empty($target[$slot . '_athlete_id'])) {
+                    throw new \InvalidArgumentException('A vaga escolhida na próxima partida já está ocupada.');
+                }
+                $check = $this->db->prepare('SELECT 1 FROM matches WHERE championship_id = ? AND next_match_id = ? AND next_match_position = ? AND id <> ? LIMIT 1');
+                $check->execute([$championshipId, $targetId, $slot, $sourceId]);
+                if ($check->fetchColumn()) throw new \InvalidArgumentException('Já existe outro confronto vinculado a essa vaga.');
+                $seen = [];
+                $cursor = $target;
+                while ($cursor) {
+                    $cursorId = (int) $cursor['id'];
+                    if ($cursorId === $sourceId || isset($seen[$cursorId])) throw new \InvalidArgumentException('O vínculo criaria um ciclo no chaveamento.');
+                    $seen[$cursorId] = true;
+                    $cursor = !empty($cursor['next_match_id']) ? $this->findInChampionship((int) $cursor['next_match_id'], $championshipId) : null;
+                }
+            }
+        } else {
+            $payload['next_match_position'] = null;
+        }
+
         if (!empty($data['id'])) {
             $stmt = $this->db->prepare(
                 'UPDATE matches
