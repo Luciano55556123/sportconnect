@@ -27,25 +27,51 @@ class Team extends Model
 
     public function save(array $data, int $championshipId): int
     {
+        $payload = $this->payload($data, $championshipId);
+        $paymentStatus = $data['manual_payment_status'] ?? null;
+        if ($paymentStatus !== null) {
+            if (!in_array($paymentStatus, ['paid', 'pending'], true)) {
+                throw new \InvalidArgumentException('Selecione uma situação de pagamento válida.');
+            }
+            $existing = null;
+            if (!empty($data['id'])) {
+                $existing = $this->findInChampionship((int) $data['id'], $championshipId);
+                if (!$existing) {
+                    throw new \InvalidArgumentException('Equipe não encontrada.');
+                }
+                $online = $this->db->prepare('SELECT 1 FROM registrations WHERE championship_id = ? AND team_id = ? LIMIT 1');
+                $online->execute([$championshipId, (int) $data['id']]);
+                if ($online->fetchColumn()) {
+                    throw new \InvalidArgumentException('Gerencie o pagamento desta equipe nas inscrições online.');
+                }
+            }
+            $fee = $this->db->prepare('SELECT registration_fee FROM championships WHERE id = ?');
+            $fee->execute([$championshipId]);
+            $payload['manual_payment_status'] = $paymentStatus;
+            $payload['manual_payment_amount'] = max(0, (float) ($existing['manual_payment_amount'] ?? $fee->fetchColumn()));
+        }
+        $paymentUpdate = $paymentStatus !== null ? ', manual_payment_status = :manual_payment_status, manual_payment_amount = :manual_payment_amount' : '';
+        $paymentColumns = $paymentStatus !== null ? ', manual_payment_status, manual_payment_amount' : '';
+        $paymentValues = $paymentStatus !== null ? ', :manual_payment_status, :manual_payment_amount' : '';
         if (!empty($data['id'])) {
             $stmt = $this->db->prepare(
                 'UPDATE teams
                  SET name = :name, city = :city, responsible_name = :responsible_name,
                      responsible_phone = :responsible_phone, shield = :shield,
-                     status = :status, updated_at = CURRENT_TIMESTAMP
+                     status = :status' . $paymentUpdate . ', updated_at = CURRENT_TIMESTAMP
                  WHERE id = :id AND championship_id = :championship_id
                  RETURNING id'
             );
-            $stmt->execute($this->payload($data, $championshipId) + ['id' => (int) $data['id']]);
+            $stmt->execute($payload + ['id' => (int) $data['id']]);
             return (int) $stmt->fetchColumn();
         }
 
         $stmt = $this->db->prepare(
-            'INSERT INTO teams (championship_id, name, city, responsible_name, responsible_phone, shield, status)
-             VALUES (:championship_id, :name, :city, :responsible_name, :responsible_phone, :shield, :status)
+            'INSERT INTO teams (championship_id, name, city, responsible_name, responsible_phone, shield, status' . $paymentColumns . ')
+             VALUES (:championship_id, :name, :city, :responsible_name, :responsible_phone, :shield, :status' . $paymentValues . ')
              RETURNING id'
         );
-        $stmt->execute($this->payload($data, $championshipId));
+        $stmt->execute($payload);
         return (int) $stmt->fetchColumn();
     }
 
