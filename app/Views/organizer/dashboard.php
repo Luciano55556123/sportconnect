@@ -8,6 +8,7 @@ $metrics = [
     ['fa-trophy', 'Campeonatos', (int) ($stats['total_championships'] ?? 0), 'Total de eventos cadastrados'],
     ['fa-calendar-check', 'Ativos', $active, 'Eventos ativos'],
     ['fa-user-plus', 'Inscrições online', (int) ($stats['total_registrations'] ?? 0), 'Registros de inscrição'],
+    ['fa-user-check', 'Inscrições manuais', (int) ($stats['manual_registrations'] ?? 0), 'Atletas individuais cadastrados'],
     ['fa-wallet', 'Arrecadação confirmada', 'R$ ' . number_format((float) ($stats['revenue'] ?? 0), 2, ',', '.'), 'Pagamentos confirmados'],
     ['fa-clock', 'Aguardando pagamento', 'R$ ' . number_format((float) ($stats['pending_revenue'] ?? 0), 2, ',', '.'), 'Valores ainda não confirmados'],
 ];
