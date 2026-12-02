@@ -20,9 +20,9 @@
                     <span><i class="fa-solid fa-location-dot"></i><?= e($championship['location']) ?></span>
                     <span><i class="fa-solid fa-user-tie"></i><?= e($championship['organizer_name'] ?? 'Organizador') ?></span>
                 </div>
-                <div class="sc-public-actions">
+                <div class="sc-public-actions" id="registrationBack">
                     <?php if (!$registrationsClosed): ?>
-                        <button type="button" class="btn btn-warning btn-lg px-4 py-3 fw-bold shadow-sm rounded-3" data-bs-toggle="modal" data-bs-target="#registerForm"><i class="fa-solid fa-user-plus me-2"></i>Quero participar <i class="fa-solid fa-arrow-right ms-2"></i></button>
+                        <a class="btn btn-warning btn-lg px-4 py-3 fw-bold shadow-sm rounded-3" href="#registerForm"><i class="fa-solid fa-user-plus me-2"></i>Quero participar <i class="fa-solid fa-arrow-right ms-2"></i></a>
                     <?php else: ?>
                         <span class="badge text-bg-secondary"><?= $closedLabel ?></span>
                     <?php endif; ?>
@@ -70,7 +70,7 @@
                 <?php if ($contactWhatsappNumber !== ''): ?><a class="btn btn-success w-100" target="_blank" href="https://wa.me/<?= e($contactWhatsappNumber) ?>"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a><?php endif; ?>
                 <button class="btn btn-outline-primary w-100" onclick="navigator.share ? navigator.share({title: document.title, url: location.href}) : navigator.clipboard.writeText(location.href)"><i class="fa-solid fa-share-nodes"></i> Compartilhar</button>
                 <?php if (!$registrationsClosed): ?>
-                    <button type="button" class="btn btn-primary w-100 py-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#registerForm"><i class="fa-solid fa-user-plus me-2"></i>Realizar inscrição</button>
+                    <a class="btn btn-primary w-100 py-3 fw-semibold" href="#registerForm"><i class="fa-solid fa-user-plus me-2"></i>Realizar inscrição</a>
                 <?php else: ?>
                     <div class="alert alert-secondary mb-0"><?= $closedLabel ?></div>
                 <?php endif; ?>
@@ -88,14 +88,19 @@
 </section>
 
 <?php if (!$registrationsClosed): ?>
-<div class="modal fade" id="registerForm" tabindex="-1" aria-labelledby="registerTitle" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content border-0 rounded-4 overflow-hidden shadow">
-            <div class="modal-header text-white border-0 p-4" style="background:#132d50">
+<style>
+#registerForm { display:none; scroll-margin-top: 90px; }
+#registerForm:target { display:block; }
+#registerForm .registration-card { max-width: 850px; margin: 0 auto; }
+</style>
+<section class="container py-4" id="registerForm" aria-labelledby="registerTitle">
+    <div class="registration-card">
+        <div class="card border-0 rounded-4 overflow-hidden shadow">
+            <div class="d-flex justify-content-between align-items-start text-white border-0 p-4" style="background:#132d50">
                 <div><span class="small text-white-50 text-uppercase fw-semibold">Ponto Competitivo · Inscrição online</span><h2 class="modal-title fs-4 mt-1" id="registerTitle">Garanta sua participação</h2><p class="mb-0 mt-1 text-white-50"><?= e($championship['name']) ?></p></div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                <a class="btn-close btn-close-white" href="#registrationBack" aria-label="Fechar"></a>
             </div>
-            <div class="modal-body p-3 p-md-4">
+            <div class="card-body p-3 p-md-4">
                 <div class="row g-2 mb-4">
                     <div class="col-sm-4"><div class="border rounded-3 p-3 h-100"><small class="text-muted d-block"><i class="fa-solid fa-calendar me-1"></i> Data do evento</small><strong><?= e(date('d/m/Y', strtotime($championship['event_date']))) ?></strong></div></div>
                     <div class="col-sm-4"><div class="border rounded-3 p-3 h-100"><small class="text-muted d-block"><i class="fa-solid fa-users me-1"></i> Vagas</small><strong><?= $maximumSpots > 0 ? max(0, $maximumSpots - (int) ($occupiedSpots ?? 0)) . ' disponíveis' : 'Consulte o organizador' ?></strong></div></div>
@@ -124,11 +129,11 @@
                     <p class="small text-muted mb-0">* Campos obrigatórios.</p>
                 </form>
             </div>
-            <div class="modal-footer border-top p-3 p-md-4 d-flex justify-content-between">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Voltar</button>
+            <div class="card-footer bg-white border-top p-3 p-md-4 d-flex justify-content-between">
+                <a class="btn btn-outline-secondary" href="#registrationBack">Voltar</a>
                 <button type="submit" form="registrationSubmission" class="btn btn-primary px-4 py-2 fw-semibold"><i class="fa-solid fa-check me-2"></i>Enviar inscrição</button>
             </div>
         </div>
     </div>
-</div>
+</section>
 <?php endif; ?>
