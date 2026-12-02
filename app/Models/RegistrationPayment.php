@@ -67,6 +67,7 @@ class RegistrationPayment extends Model
                  )'
             );
             $registration->execute([$registrationStatus, $registrationId, $organizerId]);
+            if ($registrationStatus === 'aprovado') (new Registration())->linkApprovedTeam($registrationId, $organizerId);
 
             if ($startedTransaction) {
                 $this->db->commit();
