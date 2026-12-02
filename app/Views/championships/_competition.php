@@ -256,9 +256,17 @@ $statCards = [
                     #panel-bracket .pc-ko-champion{display:flex;align-items:center;gap:12px;background:#fff8df;border:1px solid #eac55d;border-radius:10px;padding:12px 16px;color:#132d50}
                     #panel-bracket .pc-ko-champion i{color:#bc8300;font-size:26px}
                     #panel-bracket .pc-ko-champion small{display:block;color:#775b16;font-weight:700}
-                    #panel-bracket .pc-ko-scroll{overflow-x:auto;padding:2px 2px 12px}
-                    #panel-bracket .pc-ko-grid{display:flex;align-items:stretch;gap:14px;min-width:max-content}
-                    #panel-bracket .pc-ko-col{width:230px;display:flex;flex-direction:column;border:1px solid #dce5ef;border-radius:10px;background:#f8fafc;padding:8px}
+                    /* Keep the knockout board inside the main Bootstrap column. */
+                    .col-xl-8:has(#panel-bracket:not([hidden])){min-width:0;max-width:100%}
+                    .sc-board:has(#panel-bracket:not([hidden])),.sc-tab-content:has(#panel-bracket:not([hidden])),#panel-bracket{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+                    #panel-bracket{overflow:hidden}
+                    #panel-bracket .pc-ko-header{min-width:0;max-width:100%;box-sizing:border-box}
+                    #panel-bracket .pc-ko-champion{min-width:0;max-width:100%;overflow-wrap:anywhere}
+                    #panel-bracket .pc-ko-scroll{display:block;width:100%;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 12px;box-sizing:border-box}
+                    @media(min-width:1200px){.col-xl-8:has(#panel-bracket:not([hidden])){flex:0 0 auto;width:66.66666667%;max-width:66.66666667%}}
+                    
+                    #panel-bracket .pc-ko-grid{display:flex;align-items:stretch;gap:14px;width:max-content;min-width:100%}
+                    #panel-bracket .pc-ko-col{width:230px;flex:0 0 230px;min-width:0;display:flex;flex-direction:column;border:1px solid #dce5ef;border-radius:10px;background:#f8fafc;padding:8px}
                     #panel-bracket .pc-ko-phase{background:#132d50;color:white;padding:12px 8px;text-align:center;border-radius:7px;font-size:.96rem;font-weight:750;margin:0}
                     #panel-bracket .pc-ko-phase small{display:block;font-weight:400;font-size:.75rem;color:#dbe7f7;margin-top:3px}
                     #panel-bracket .pc-ko-games{display:flex;flex-direction:column;justify-content:space-around;gap:12px;flex:1;padding:12px 0}
