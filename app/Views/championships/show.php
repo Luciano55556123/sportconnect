@@ -118,7 +118,7 @@
                     </div>
                     <h3 class="fs-6 fw-bold mb-3"><span class="badge text-bg-primary me-2">2</span> Informações da competição</h3>
                     <div class="row g-3 mb-4">
-                        <div class="col-md-6"><label for="regTeam" class="form-label">Equipe</label><input id="regTeam" class="form-control" name="team" placeholder="Nome da equipe"></div>
+                        <div class="col-md-6"><label for="regTeam" class="form-label">Equipe</label><input id="regTeam" class="form-control" name="team" placeholder="Nome da equipe" <?= ($championship['registration_type'] ?? '') === 'team' ? 'required' : '' ?>></div>
                         <div class="col-md-6"><label for="regCategory" class="form-label">Categoria</label><input id="regCategory" class="form-control" name="category" placeholder="Sua categoria"></div>
                         <div class="col-12"><label for="regNotes" class="form-label">Observações (opcional)</label><textarea id="regNotes" class="form-control" name="notes" rows="2" placeholder="Informações adicionais"></textarea></div>
                     </div>
