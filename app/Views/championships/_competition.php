@@ -52,6 +52,8 @@ foreach ($matches as $match) {
 $phaseLabels = [
     'Classificatoria' => 'Fase classificatória',
     'Repescagem' => 'Repescagem',
+    'Mata-mata' => 'Mata-mata',
+    'Oitavas de final' => 'Oitavas de final',
     'Quartas de final' => 'Quartas de final',
     'Semifinais' => 'Semifinais',
     'Disputa de 3º lugar' => 'Disputa de 3º lugar',
@@ -78,6 +80,7 @@ foreach ($matches as $match) {
     $matchesByPhase[$phase]['matches'][] = $match;
 }
 $matchesByPhase = array_filter($matchesByPhase, static fn(array $phase): bool => !empty($phase['matches']));
+$knockoutPhases = array_intersect_key($matchesByPhase, array_flip(['Repescagem', 'Mata-mata', 'Oitavas de final', 'Quartas de final', 'Semifinais', 'Disputa de 3º lugar', 'Final']));
 $statCards = [
     ['icon' => 'fa-solid fa-people-group', 'value' => count($teams), 'label' => 'Equipes'],
     ['icon' => 'fa-solid fa-person-running', 'value' => count($publicAthletes), 'label' => 'Atletas'],
@@ -120,7 +123,7 @@ $statCards = [
             <?php if ($isGoalSport): ?>
                 <button id="tab-scorers" role="tab" aria-controls="panel-scorers" aria-selected="false" data-tab-target="scorers" type="button"><i class="fa-solid fa-futbol"></i>Artilharia</button>
             <?php endif; ?>
-            <button id="tab-bracket" role="tab" aria-controls="panel-bracket" aria-selected="false" data-tab-target="bracket" type="button"><i class="fa-solid fa-sitemap"></i>Rodadas</button>
+            <button id="tab-bracket" role="tab" aria-controls="panel-bracket" aria-selected="false" data-tab-target="bracket" type="button"><i class="fa-solid fa-sitemap"></i><?= $knockoutPhases ? 'Mata-mata' : 'Rodadas' ?></button>
             <button id="tab-stats" role="tab" aria-controls="panel-stats" aria-selected="false" data-tab-target="stats" type="button"><i class="fa-solid fa-chart-simple"></i>Estatísticas</button>
             <button id="tab-events" role="tab" aria-controls="panel-events" aria-selected="false" data-tab-target="events" type="button"><i class="fa-solid fa-bolt"></i>Eventos</button>
             <?php if ($isGoalSport || $cardEvents): ?>
@@ -208,7 +211,18 @@ $statCards = [
             </section>
 
             <section class="sc-tab-panel" id="panel-bracket" role="tabpanel" aria-labelledby="tab-bracket" data-tab-panel="bracket" hidden>
-                <?php if (count($groupedRounds) > 1): ?>
+                <?php if ($knockoutPhases): ?>
+                    <div class="sc-panel mb-3"><h3>Mata-mata</h3><p class="text-muted mb-0">Partidas eliminatórias organizadas por fase.</p></div>
+                    <div class="sc-bracket">
+                        <?php foreach ($knockoutPhases as $phase): ?>
+                            <section class="sc-round"><h3><?= e($phase['label']) ?></h3>
+                                <?php foreach ($phase['matches'] as $match): ?>
+                                    <div class="sc-round-match"><span><?= e($matchSide($match, 'home')) ?></span><strong><?= e($matchScore($match, 'home')) ?> x <?= e($matchScore($match, 'away')) ?></strong><span><?= e($matchSide($match, 'away')) ?></span></div>
+                                <?php endforeach; ?>
+                            </section>
+                        <?php endforeach; ?>
+                    </div>
+                <?php elseif (count($groupedRounds) > 1): ?>
                     <div class="sc-bracket">
                         <?php foreach ($groupedRounds as $round => $roundMatches): ?>
                             <section class="sc-round">
