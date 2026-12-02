@@ -67,7 +67,20 @@ foreach ($phaseLabels as $phase => $label) {
     ];
 }
 foreach ($matches as $match) {
-    $phase = (string) ($match['phase'] ?? '');
+    $phase = trim((string) ($match['phase'] ?? ''));
+    // Accept historical phase names without changing stored match records.
+    $phaseAliases = [
+        'grupos' => 'Classificatoria', 'fase de grupos' => 'Classificatoria',
+        'classificatoria' => 'Classificatoria', 'classificatória' => 'Classificatoria',
+        'fase classificatoria' => 'Classificatoria', 'fase classificatória' => 'Classificatoria',
+        'repescagem' => 'Repescagem', 'mata-mata' => 'Mata-mata', 'mata mata' => 'Mata-mata',
+        'oitavas' => 'Oitavas de final', 'oitavas de final' => 'Oitavas de final',
+        'quartas' => 'Quartas de final', 'quartas de final' => 'Quartas de final',
+        'semifinal' => 'Semifinais', 'semifinais' => 'Semifinais', 'semi final' => 'Semifinais', 'semi-final' => 'Semifinais',
+        'terceiro lugar' => 'Disputa de 3º lugar', '3º lugar' => 'Disputa de 3º lugar',
+        'disputa de 3º lugar' => 'Disputa de 3º lugar', 'final' => 'Final',
+    ];
+    $phase = $phaseAliases[mb_strtolower($phase, 'UTF-8')] ?? $phase;
     if ($phase === '') {
         $phase = 'Sem fase';
     }
@@ -119,7 +132,9 @@ $statCards = [
             <button id="tab-athletes" role="tab" aria-controls="panel-athletes" aria-selected="false" data-tab-target="athletes" type="button"><i class="fa-solid fa-person-running"></i>Atletas</button>
             <button id="tab-matches" role="tab" aria-controls="panel-matches" aria-selected="false" data-tab-target="matches" type="button"><i class="fa-solid fa-calendar-days"></i>Partidas</button>
             <button id="tab-standings" role="tab" aria-controls="panel-standings" aria-selected="false" data-tab-target="standings" type="button"><i class="fa-solid fa-ranking-star"></i>Classificação</button>
+            <?php if (!$isGoalSport): ?>
             <button id="tab-goals" role="tab" aria-controls="panel-goals" aria-selected="false" data-tab-target="goals" type="button"><i class="<?= $isGoalSport ? 'fa-solid fa-futbol' : 'fa-solid fa-volleyball' ?>"></i><?= e($scoreLabel) ?> (<?= count($pointEvents) ?>)</button>
+            <?php endif; ?>
             <?php if ($isGoalSport): ?>
                 <button id="tab-scorers" role="tab" aria-controls="panel-scorers" aria-selected="false" data-tab-target="scorers" type="button"><i class="fa-solid fa-futbol"></i>Artilharia</button>
             <?php endif; ?>
@@ -342,6 +357,7 @@ $statCards = [
                 </div>
             </section>
 
+            <?php if (!$isGoalSport): ?>
             <section class="sc-tab-panel" id="panel-goals" role="tabpanel" aria-labelledby="tab-goals" data-tab-panel="goals" hidden>
                 <article class="sc-panel">
                     <div class="sc-panel-head"><div><span class="sc-eyebrow">Eventos registrados</span><h3><?= $isGoalSport ? 'Gols do campeonato' : e($scoreLabel) ?></h3></div><span><?= count($pointEvents) ?> registros</span></div>
@@ -355,6 +371,8 @@ $statCards = [
                     <?php else: ?><p class="text-muted mb-0">Nenhum <?= $isGoalSport ? 'gol' : 'ponto' ?> individual registrado.</p><?php endif; ?>
                 </article>
             </section>
+
+            <?php endif; ?>
 
             <?php if ($isGoalSport || $cardEvents): ?>
             <section class="sc-tab-panel" id="panel-cards" role="tabpanel" aria-labelledby="tab-cards" data-tab-panel="cards" hidden>
