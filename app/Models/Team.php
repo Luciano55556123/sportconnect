@@ -7,7 +7,8 @@ class Team extends Model
     public function byChampionship(int $championshipId): array
     {
         $stmt = $this->db->prepare(
-            'SELECT t.*, COUNT(a.id) AS athletes_count
+            'SELECT t.*, COUNT(a.id) AS athletes_count,
+                    CASE WHEN EXISTS (SELECT 1 FROM registrations r WHERE r.championship_id = t.championship_id AND r.team_id = t.id) THEN 1 ELSE 0 END AS has_online_registration
              FROM teams t
              LEFT JOIN athletes a ON a.team_id = t.id
              WHERE t.championship_id = ?
