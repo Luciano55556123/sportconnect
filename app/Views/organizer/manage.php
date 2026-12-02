@@ -288,6 +288,15 @@ foreach ($standings as $row) {
                 <div class="col-md-2"><label class="form-label">Arbitro</label><input class="form-control" name="referee"></div>
                 <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><?php foreach ($matchStatuses as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
                 <div class="col-12"><label class="form-label">Observacoes</label><textarea class="form-control" name="notes" rows="2"></textarea></div>
+                <div class="col-12"><div class="border rounded-3 p-3 bg-light">
+                        <h3 class="h6 fw-bold mb-2">Placar (opcional)</h3>
+                        <div class="row g-3">
+                            <div class="col-6 col-md-3"><label class="form-label">Equipe 1 / Mandante</label><input class="form-control" type="number" name="home_score" min="0" max="2147483647" step="1" placeholder="—"></div>
+                            <div class="col-6 col-md-3"><label class="form-label">Equipe 2 / Visitante</label><input class="form-control" type="number" name="away_score" min="0" max="2147483647" step="1" placeholder="—"></div>
+                            <div class="col-md-6"><label class="form-label">Situação do resultado</label><select class="form-select" name="score_status"><option value="finalizada">Partida finalizada</option><option value="em_andamento">Em andamento</option></select></div>
+                        </div>
+                        <small class="text-muted d-block mt-2">Deixe os dois placares em branco para cadastrar apenas o confronto. Se informar o resultado, preencha ambos.</small>
+                    </div></div>
                 <div class="col-12"><button class="btn btn-primary">Salvar partida</button></div>
             </form>
             <?php foreach ($matchesByRound as $round => $roundMatches): ?>
@@ -407,6 +416,15 @@ foreach ($standings as $row) {
                     <div class="col-md-6"><label class="form-label">Local</label><input class="form-control" name="venue" placeholder="Local da partida"></div>
                     <div class="col-md-8"><label class="form-label">Próxima partida (opcional)</label><select class="form-select" name="next_match_id"><option value="">Sem vínculo</option><?php foreach ($koGames as $target): if (($target['status'] ?? '') !== 'agendada') continue; ?><option value="<?= (int)$target['id'] ?>"><?= e($target['phase'] . ' · ' . $matchName($target)) ?> (#<?= (int)$target['id'] ?>)</option><?php endforeach; ?></select><small class="text-muted">Crie primeiro a partida de destino, por exemplo a final. Depois vincule a semifinal.</small></div>
                     <div class="col-md-4"><label class="form-label">Vaga do vencedor</label><select class="form-select" name="next_match_position"><option value="home">Equipe 1</option><option value="away">Equipe 2</option></select></div>
+                    <div class="col-12"><div class="border rounded-3 p-3 bg-light">
+                        <h3 class="h6 fw-bold mb-2">Placar (opcional)</h3>
+                        <div class="row g-3">
+                            <div class="col-6 col-md-3"><label class="form-label">Equipe 1 / Mandante</label><input class="form-control" type="number" name="home_score" min="0" max="2147483647" step="1" placeholder="—"></div>
+                            <div class="col-6 col-md-3"><label class="form-label">Equipe 2 / Visitante</label><input class="form-control" type="number" name="away_score" min="0" max="2147483647" step="1" placeholder="—"></div>
+                            <div class="col-md-6"><label class="form-label">Situação do resultado</label><select class="form-select" name="score_status"><option value="finalizada">Partida finalizada</option><option value="em_andamento">Em andamento</option></select></div>
+                        </div>
+                        <small class="text-muted d-block mt-2">Deixe os dois placares em branco para cadastrar apenas o confronto. Se informar o resultado, preencha ambos.</small>
+                    </div></div>
                     <div class="col-12"><button class="btn btn-primary"><i class="fa-solid fa-plus me-1"></i>Criar confronto</button></div>
                 </form>
             </details>
