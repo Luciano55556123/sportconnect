@@ -92,7 +92,7 @@ class CompetitionManagementController extends Controller
         $championship = $this->authorizedChampionship((int) $id);
         verify_csrf();
         try {
-            $matchId = (new CompetitionMatch())->save($_POST, (int) $championship['id']);
+            $matchId = (new CompetitionMatch())->saveWithOptionalResult($_POST, (int) $championship['id']);
             $this->log((int) $championship['id'], 'partida_salva', 'Partida cadastrada ou atualizada #' . $matchId);
             flash('success', 'Jogo salvo.');
         } catch (\InvalidArgumentException $exception) {
