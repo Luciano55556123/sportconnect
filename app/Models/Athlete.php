@@ -65,36 +65,13 @@ class Athlete extends Model
 
     public function save(array $data, int $championshipId): int
     {
-        $paymentStatus = $data['manual_payment_status'] ?? null;
-        if ($paymentStatus !== null && !in_array($paymentStatus, ['paid', 'pending'], true)) {
-            throw new \InvalidArgumentException('Selecione uma situação de pagamento válida.');
-        }
         $payload = $this->payload($data, $championshipId);
-        if ($paymentStatus !== null) {
-            $fee = $this->db->prepare('SELECT registration_fee, registration_type FROM championships WHERE id = ?');
-            $fee->execute([$championshipId]);
-            $competition = $fee->fetch();
-            if (!$competition || ($competition['registration_type'] ?? '') !== 'individual') {
-                throw new \InvalidArgumentException('O pagamento por atleta está disponível para inscrições individuais.');
-            }
-            if (!empty($data['id'])) {
-                $existing = $this->findInChampionship((int) $data['id'], $championshipId);
-                if (!$existing || !empty($existing['user_id'])) {
-                    throw new \InvalidArgumentException('Pagamentos de inscrições vinculadas a usuários devem ser gerenciados nas inscrições online.');
-                }
-            }
-            $payload['manual_payment_status'] = $paymentStatus;
-            $payload['manual_payment_amount'] = max(0, (float) ($existing['manual_payment_amount'] ?? $competition['registration_fee'] ?? 0));
-        }
-        $paymentUpdate = $paymentStatus !== null ? ', manual_payment_status = :manual_payment_status, manual_payment_amount = :manual_payment_amount' : '';
-        $paymentColumns = $paymentStatus !== null ? ', manual_payment_status, manual_payment_amount' : '';
-        $paymentValues = $paymentStatus !== null ? ', :manual_payment_status, :manual_payment_amount' : '';
         if (!empty($data['id'])) {
             $stmt = $this->db->prepare(
                 'UPDATE athletes
                  SET team_id = :team_id, name = :name, birth_date = :birth_date, city = :city,
                      shirt_number = :shirt_number, position = :position, category = :category,
-                     photo = :photo, status = :status' . $paymentUpdate . ', updated_at = CURRENT_TIMESTAMP
+                     photo = :photo, status = :status, updated_at = CURRENT_TIMESTAMP
                  WHERE id = :id AND championship_id = :championship_id
                  RETURNING id'
             );
@@ -103,8 +80,8 @@ class Athlete extends Model
         }
 
         $stmt = $this->db->prepare(
-            'INSERT INTO athletes (championship_id, team_id, name, birth_date, city, shirt_number, position, category, photo, status' . $paymentColumns . ')
-             VALUES (:championship_id, :team_id, :name, :birth_date, :city, :shirt_number, :position, :category, :photo, :status' . $paymentValues . ')
+            'INSERT INTO athletes (championship_id, team_id, name, birth_date, city, shirt_number, position, category, photo, status)
+             VALUES (:championship_id, :team_id, :name, :birth_date, :city, :shirt_number, :position, :category, :photo, :status)
              RETURNING id'
         );
         $stmt->execute($payload);
