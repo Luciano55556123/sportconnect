@@ -363,17 +363,19 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!window.bootstrap) {
         return;
     }
-    document.querySelectorAll('[data-pc-open-tab][data-pc-open-collapse]').forEach(function (button) {
+    document.querySelectorAll('[data-pc-open-tab]').forEach(function (button) {
         button.addEventListener('click', function () {
             var tabTarget = button.getAttribute('data-pc-open-tab');
             var collapseTarget = button.getAttribute('data-pc-open-collapse');
             var tabButton = document.querySelector('[data-bs-target="' + tabTarget + '"]');
-            var collapseElement = document.querySelector(collapseTarget);
+            var collapseElement = collapseTarget ? document.querySelector(collapseTarget) : null;
             if (tabButton) {
                 window.bootstrap.Tab.getOrCreateInstance(tabButton).show();
             }
             if (collapseElement) {
                 window.bootstrap.Collapse.getOrCreateInstance(collapseElement, { toggle: false }).show();
+            }
+            if (tabButton) {
                 window.location.hash = tabTarget;
             }
         });
