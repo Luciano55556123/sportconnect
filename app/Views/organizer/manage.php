@@ -76,7 +76,7 @@ foreach ($standings as $row) {
 
     <div class="competition-tabs mt-4">
         <ul class="nav nav-pills flex-nowrap" role="tablist">
-            <?php foreach (['resumo' => 'Visao geral', 'inscricoes' => 'Inscricoes', 'equipes' => 'Equipes', 'atletas' => 'Atletas', 'partidas' => 'Partidas', 'classificacao' => 'Classificacao', 'estatisticas' => 'Estatisticas'] as $key => $label): ?>
+            <?php foreach (['resumo' => 'Visao geral', 'inscricoes' => 'Inscricoes', 'equipes' => 'Equipes', 'atletas' => 'Atletas', 'partidas' => 'Partidas', 'classificacao' => 'Classificacao', 'artilharia' => 'Artilharia', 'estatisticas' => 'Estatisticas'] as $key => $label): ?>
                 <li class="nav-item"><button class="nav-link <?= $key === 'resumo' ? 'active' : '' ?>" data-bs-toggle="pill" data-bs-target="#<?= e($key) ?>" type="button"><?= e($label) ?></button></li>
             <?php endforeach; ?>
         </ul>
@@ -356,6 +356,25 @@ foreach ($standings as $row) {
                 </div>
             <?php endforeach; ?>
             <?php if (!$standings): ?><div class="panel"><p class="text-muted mb-0">Classificacao ainda nao disponivel.</p></div><?php endif; ?>
+        </div>
+
+        <div class="tab-pane fade" id="artilharia">
+            <?php
+            $scorers = array_values(array_filter($statistics, static fn(array $stat): bool => (int) ($stat['goals'] ?? 0) > 0));
+            usort($scorers, static fn(array $a, array $b): int => ((int) $b['goals'] <=> (int) $a['goals']) ?: strcasecmp((string) ($a['athlete_name'] ?? ''), (string) ($b['athlete_name'] ?? '')));
+            ?>
+            <div class="section-heading"><div><h2><i class="fa-solid fa-trophy me-2"></i>Artilharia do campeonato</h2><span><?= count($scorers) ?> jogadores com gols registrados</span></div><a class="btn btn-outline-primary" href="<?= url('/campeonatos/' . (int) $championship['id']) ?>">Página pública</a></div>
+            <div class="panel table-responsive">
+                <?php if ($scorers): ?>
+                    <table class="table align-middle"><thead><tr><th>Posição</th><th>Jogador</th><th>Equipe</th><th>Gols</th></tr></thead><tbody>
+                    <?php $rank = 0; $lastGoals = null; foreach ($scorers as $index => $scorer): $goals = (int) $scorer['goals']; if ($goals !== $lastGoals) { $rank = $index + 1; $lastGoals = $goals; } ?>
+                        <tr><td><?= $rank ?>º</td><td><?= e($scorer['athlete_name'] ?? '') ?></td><td><?= e($scorer['team_name'] ?? 'Não informada') ?></td><td><strong><?= $goals ?></strong></td></tr>
+                    <?php endforeach; ?>
+                    </tbody></table>
+                <?php else: ?><p class="text-muted">Nenhum gol individual registrado neste campeonato.</p><?php endif; ?>
+                <p class="small text-muted mb-2">Ranking calculado pelos gols individuais registrados, não apenas pelos placares.</p>
+                <button type="button" class="btn btn-primary" data-pc-open-tab="#partidas"><i class="fa-solid fa-plus me-1"></i>Registrar gols nas partidas</button>
+            </div>
         </div>
 
         <div class="tab-pane fade" id="estatisticas">
