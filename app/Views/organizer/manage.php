@@ -223,6 +223,9 @@ foreach ($standings as $row) {
                 <div class="col-md-2"><label class="form-label">Nascimento</label><input class="form-control" type="date" name="birth_date"></div>
                 <div class="col-md-4"><label class="form-label">Foto</label><input class="form-control" name="photo" placeholder="URL/caminho"></div>
                 <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><?php foreach ($athleteStatuses as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                <?php if (($championship['registration_type'] ?? '') === 'individual'): ?>
+                <div class="col-md-4"><label class="form-label">Situação do pagamento</label><select class="form-select" name="manual_payment_status" required><option value="pending">Pendente</option><option value="paid">Pago — confirmado</option></select><small class="text-muted">Valor da inscrição: R$ <?= number_format((float) ($championship['registration_fee'] ?? 0), 2, ',', '.') ?></small></div>
+                <?php endif; ?>
                 <div class="col-12"><button class="btn btn-primary">Salvar atleta</button></div>
             </form>
             <?php foreach ($athletesByTeam as $teamName => $group): ?>
@@ -233,7 +236,7 @@ foreach ($standings as $row) {
                         <tbody>
                             <?php foreach ($group as $athlete): ?>
                                 <tr>
-                                    <td><?= e($athlete['name']) ?></td><td><?= e((string) ($athlete['shirt_number'] ?? '')) ?></td><td><?= e($athlete['position'] ?? '') ?></td><td><?= e($athlete['category'] ?? '') ?></td><td><?= e($athlete['city'] ?? '') ?></td><td><span class="badge <?= e($statusBadge($athlete['status'])) ?>"><?= e($athleteStatuses[$athlete['status']] ?? $athlete['status']) ?></span></td>
+                                    <td><?= e($athlete['name']) ?><?php if (($championship['registration_type'] ?? '') === 'individual' && empty($athlete['user_id'])): ?><div class="small"><span class="badge <?= ($athlete['manual_payment_status'] ?? '') === 'paid' ? 'text-bg-success' : 'text-bg-warning' ?>"><?= ($athlete['manual_payment_status'] ?? '') === 'paid' ? 'Pagamento confirmado' : (($athlete['manual_payment_status'] ?? '') === 'pending' ? 'Pagamento pendente' : 'Pagamento não registrado') ?></span></div><?php endif; ?></td><td><?= e((string) ($athlete['shirt_number'] ?? '')) ?></td><td><?= e($athlete['position'] ?? '') ?></td><td><?= e($athlete['category'] ?? '') ?></td><td><?= e($athlete['city'] ?? '') ?></td><td><span class="badge <?= e($statusBadge($athlete['status'])) ?>"><?= e($athleteStatuses[$athlete['status']] ?? $athlete['status']) ?></span></td>
                                     <td class="text-end d-flex justify-content-end gap-2"><button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#athleteView<?= (int) $athlete['id'] ?>">Visualizar</button> <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#athleteEdit<?= (int) $athlete['id'] ?>">Editar</button><form method="post" action="<?= url($actionBase . '/atletas/' . $athlete['id'] . '/excluir') ?>" onsubmit="return confirm('Excluir participante sem jogos vinculados?')"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger">Excluir</button></form></td>
                                 </tr>
                                 <tr class="collapse" id="athleteView<?= (int) $athlete['id'] ?>"><td colspan="7"><p class="mb-0">Nascimento: <?= e($athlete['birth_date'] ?? '-') ?> · Foto: <?= e($athlete['photo'] ?? '-') ?></p></td></tr>
@@ -249,6 +252,9 @@ foreach ($standings as $row) {
                                         <div class="col-md-2"><input class="form-control" type="date" name="birth_date" value="<?= e($athlete['birth_date'] ?? '') ?>"></div>
                                         <div class="col-md-4"><input class="form-control" name="photo" value="<?= e($athlete['photo'] ?? '') ?>" placeholder="Foto"></div>
                                         <div class="col-md-2"><select class="form-select" name="status"><?php foreach ($athleteStatuses as $value => $label): ?><option value="<?= e($value) ?>" <?= ($athlete['status'] ?? '') === $value ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                                        <?php if (($championship['registration_type'] ?? '') === 'individual' && empty($athlete['user_id'])): ?>
+                                        <div class="col-md-4"><label class="form-label">Situação do pagamento</label><select class="form-select" name="manual_payment_status" required><option value="pending" <?= ($athlete['manual_payment_status'] ?? '') !== 'paid' ? 'selected' : '' ?>>Pendente</option><option value="paid" <?= ($athlete['manual_payment_status'] ?? '') === 'paid' ? 'selected' : '' ?>>Pago — confirmado</option></select><small class="text-muted">R$ <?= number_format((float) ($athlete['manual_payment_amount'] ?? $championship['registration_fee'] ?? 0), 2, ',', '.') ?></small></div>
+                                        <?php endif; ?>
                                         <div class="col-md-4"><button class="btn btn-sm btn-primary">Salvar</button></div>
                                     </form>
                                 </td></tr>
