@@ -22,7 +22,7 @@
                 </div>
                 <div class="sc-public-actions">
                     <?php if (!$registrationsClosed): ?>
-                        <button class="btn btn-warning btn-lg" data-bs-toggle="collapse" data-bs-target="#registerForm"><i class="fa-solid fa-user-plus"></i> Participar</button>
+                        <button type="button" class="btn btn-warning btn-lg px-4 py-3 fw-bold shadow-sm rounded-3" data-bs-toggle="modal" data-bs-target="#registerForm"><i class="fa-solid fa-user-plus me-2"></i>Quero participar <i class="fa-solid fa-arrow-right ms-2"></i></button>
                     <?php else: ?>
                         <span class="badge text-bg-secondary"><?= $closedLabel ?></span>
                     <?php endif; ?>
@@ -70,20 +70,7 @@
                 <?php if ($contactWhatsappNumber !== ''): ?><a class="btn btn-success w-100" target="_blank" href="https://wa.me/<?= e($contactWhatsappNumber) ?>"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a><?php endif; ?>
                 <button class="btn btn-outline-primary w-100" onclick="navigator.share ? navigator.share({title: document.title, url: location.href}) : navigator.clipboard.writeText(location.href)"><i class="fa-solid fa-share-nodes"></i> Compartilhar</button>
                 <?php if (!$registrationsClosed): ?>
-                    <div class="collapse mt-3" id="registerForm">
-                        <form method="post" action="<?= url('/campeonatos/' . $championship['id'] . '/inscrever') ?>" class="stack-form">
-                            <?= csrf_field() ?>
-                            <input class="form-control" name="name" required placeholder="Nome">
-                            <input class="form-control" name="phone" required placeholder="Telefone">
-                            <input class="form-control" type="email" name="email" required placeholder="Email">
-                            <input class="form-control" name="team" placeholder="Equipe">
-                            <input class="form-control" name="category" placeholder="Categoria">
-                            <input class="form-control" name="city" required placeholder="Cidade">
-                            <input class="form-control" name="cpf" placeholder="CPF opcional">
-                            <textarea class="form-control" name="notes" placeholder="Observações"></textarea>
-                            <button class="btn btn-primary">Enviar inscrição</button>
-                        </form>
-                    </div>
+                    <button type="button" class="btn btn-primary w-100 py-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#registerForm"><i class="fa-solid fa-user-plus me-2"></i>Realizar inscrição</button>
                 <?php else: ?>
                     <div class="alert alert-secondary mb-0"><?= $closedLabel ?></div>
                 <?php endif; ?>
@@ -99,3 +86,49 @@
         </aside>
     </div>
 </section>
+
+<?php if (!$registrationsClosed): ?>
+<div class="modal fade" id="registerForm" tabindex="-1" aria-labelledby="registerTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 rounded-4 overflow-hidden shadow">
+            <div class="modal-header text-white border-0 p-4" style="background:#132d50">
+                <div><span class="small text-white-50 text-uppercase fw-semibold">Ponto Competitivo · Inscrição online</span><h2 class="modal-title fs-4 mt-1" id="registerTitle">Garanta sua participação</h2><p class="mb-0 mt-1 text-white-50"><?= e($championship['name']) ?></p></div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4">
+                <div class="row g-2 mb-4">
+                    <div class="col-sm-4"><div class="border rounded-3 p-3 h-100"><small class="text-muted d-block"><i class="fa-solid fa-calendar me-1"></i> Data do evento</small><strong><?= e(date('d/m/Y', strtotime($championship['event_date']))) ?></strong></div></div>
+                    <div class="col-sm-4"><div class="border rounded-3 p-3 h-100"><small class="text-muted d-block"><i class="fa-solid fa-users me-1"></i> Vagas</small><strong><?= $maximumSpots > 0 ? max(0, $maximumSpots - (int) ($occupiedSpots ?? 0)) . ' disponíveis' : 'Consulte o organizador' ?></strong></div></div>
+                    <div class="col-sm-4"><div class="border rounded-3 p-3 h-100"><small class="text-muted d-block"><i class="fa-solid fa-wallet me-1"></i> Inscrição</small><strong class="text-success">R$ <?= number_format((float) ($championship['registration_fee'] ?? 0), 2, ',', '.') ?></strong></div></div>
+                </div>
+                <form method="post" action="<?= url('/campeonatos/' . $championship['id'] . '/inscrever') ?>" id="registrationSubmission">
+                    <?= csrf_field() ?>
+                    <h3 class="fs-6 fw-bold mb-3"><span class="badge text-bg-primary me-2">1</span> Dados do participante</h3>
+                    <div class="row g-3 mb-4">
+                        <div class="col-12"><label for="regName" class="form-label">Nome completo *</label><input id="regName" class="form-control" name="name" autocomplete="name" required placeholder="Seu nome completo"></div>
+                        <div class="col-md-6"><label for="regPhone" class="form-label">Telefone / WhatsApp *</label><input id="regPhone" class="form-control" name="phone" type="tel" autocomplete="tel" required placeholder="(00) 00000-0000"></div>
+                        <div class="col-md-6"><label for="regEmail" class="form-label">E-mail *</label><input id="regEmail" class="form-control" type="email" name="email" autocomplete="email" required placeholder="voce@email.com"></div>
+                        <div class="col-md-6"><label for="regCity" class="form-label">Cidade *</label><input id="regCity" class="form-control" name="city" autocomplete="address-level2" required placeholder="Sua cidade"></div>
+                        <div class="col-md-6"><label for="regCpf" class="form-label">CPF (opcional)</label><input id="regCpf" class="form-control" name="cpf" inputmode="numeric" placeholder="000.000.000-00"></div>
+                    </div>
+                    <h3 class="fs-6 fw-bold mb-3"><span class="badge text-bg-primary me-2">2</span> Informações da competição</h3>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6"><label for="regTeam" class="form-label">Equipe</label><input id="regTeam" class="form-control" name="team" placeholder="Nome da equipe"></div>
+                        <div class="col-md-6"><label for="regCategory" class="form-label">Categoria</label><input id="regCategory" class="form-control" name="category" placeholder="Sua categoria"></div>
+                        <div class="col-12"><label for="regNotes" class="form-label">Observações (opcional)</label><textarea id="regNotes" class="form-control" name="notes" rows="2" placeholder="Informações adicionais"></textarea></div>
+                    </div>
+                    <div class="rounded-3 bg-light p-3 mb-2">
+                        <h3 class="fs-6 fw-bold"><span class="badge text-bg-primary me-2">3</span> Próximos passos</h3>
+                        <?php if (!empty($championship['requires_payment']) && (float) ($championship['registration_fee'] ?? 0) > 0): ?><p class="small mb-0">Após enviar a inscrição, siga as orientações de pagamento via PIX. A confirmação depende da análise do organizador.</p><?php else: ?><p class="small mb-0">Após enviar, acompanhe a situação da inscrição pelo sistema.</p><?php endif; ?>
+                    </div>
+                    <p class="small text-muted mb-0">* Campos obrigatórios.</p>
+                </form>
+            </div>
+            <div class="modal-footer border-top p-3 p-md-4 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Voltar</button>
+                <button type="submit" form="registrationSubmission" class="btn btn-primary px-4 py-2 fw-semibold"><i class="fa-solid fa-check me-2"></i>Enviar inscrição</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
