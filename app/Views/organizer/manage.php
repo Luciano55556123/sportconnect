@@ -294,6 +294,23 @@ foreach ($standings as $row) {
                                 <a class="btn btn-sm btn-outline-primary" href="<?= url('/campeonatos/' . $championship['id'] . '/partidas/' . $match['id']) ?>">Visualizar</a>
                                 <form method="post" action="<?= url($actionBase . '/jogos/' . $match['id'] . '/excluir') ?>" onsubmit="return confirm('Excluir partida sem resultado, sets ou eventos?')"><?= csrf_field() ?><button class="btn btn-sm btn-outline-danger">Excluir</button></form>
                             </div>
+                            <?php
+                            $goalSport = in_array(mb_strtolower((string) ($championship['sport_name'] ?? ''), 'UTF-8'), ['futebol', 'futsal', 'handebol'], true);
+                            $quickEvents = $goalSport ? ['gol'=>'Gol','gol_contra'=>'Gol contra','penalti_convertido'=>'Pênalti convertido','penalti_perdido'=>'Pênalti perdido','cartao_amarelo'=>'Cartão amarelo','cartao_vermelho'=>'Cartão vermelho','substituicao'=>'Substituição','observacao'=>'Observação'] : ['ponto'=>'Ponto','saque'=>'Saque','bloqueio'=>'Bloqueio','cartao_amarelo'=>'Cartão amarelo','cartao_vermelho'=>'Cartão vermelho','observacao'=>'Observação'];
+                            ?>
+                            <details class="border rounded p-3 mt-3" id="quickEvents<?= (int) $match['id'] ?>">
+                                <summary class="fw-bold text-primary"><?= $goalSport ? 'Registrar gol ou cartão' : 'Registrar ponto ou evento' ?></summary>
+                                <form class="row g-2 mt-2" method="post" action="<?= url($actionBase . '/eventos') ?>">
+                                    <?= csrf_field() ?><input type="hidden" name="match_id" value="<?= (int) $match['id'] ?>"><input type="hidden" name="return_to" value="<?= e($currentUrl . '#partidas') ?>">
+                                    <div class="col-md-3"><label class="form-label">Tipo de evento</label><select class="form-select" name="event_type" required><option value="">Selecione</option><?php foreach ($quickEvents as $value => $label): ?><option value="<?= e($value) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                                    <div class="col-md-3"><label class="form-label">Equipe</label><select class="form-select" name="team_id"><option value="">Selecione</option><?php foreach ($teams as $team): ?><option value="<?= (int) $team['id'] ?>"><?= e($team['name']) ?></option><?php endforeach; ?></select></div>
+                                    <div class="col-md-3"><label class="form-label">Jogador</label><select class="form-select" name="athlete_id"><option value="">Selecione</option><?php foreach ($athletes as $athlete): ?><option value="<?= (int) $athlete['id'] ?>"><?= e($athlete['name']) ?></option><?php endforeach; ?></select></div>
+                                    <div class="col-md-3"><label class="form-label">Minuto (opcional)</label><input class="form-control" type="number" name="minute" min="0" step="1"></div>
+                                    <div class="col-12"><label class="form-label">Observação (opcional)</label><input class="form-control" name="description"></div>
+                                    <div class="col-12"><button type="submit" class="btn btn-primary">Salvar evento</button></div>
+                                </form>
+                                <div class="mt-3 small"><strong>Eventos registrados nesta partida</strong><?php foreach (($eventsByMatch[(int) $match['id']] ?? []) as $event): ?><div class="border-top py-2"><?= e($quickEvents[$event['event_type']] ?? $event['event_type']) ?> — <?= e($event['athlete_name'] ?? 'Sem jogador') ?><?= !empty($event['team_name']) ? ' · ' . e($event['team_name']) : '' ?></div><?php endforeach; ?><?php if (empty($eventsByMatch[(int) $match['id']])): ?><p class="text-muted mb-0">Nenhum evento registrado.</p><?php endif; ?></div>
+                            </details>
                             <div class="collapse mt-3" id="matchScore<?= (int) $match['id'] ?>">
                                 <form class="border rounded p-3 row g-3" method="post" action="<?= url($actionBase . '/resultados/' . (int) $match['id']) ?>">
                                     <?= csrf_field() ?><input type="hidden" name="return_to" value="<?= e($currentUrl . '#partidas') ?>">
