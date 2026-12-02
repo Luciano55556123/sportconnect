@@ -247,11 +247,11 @@ class Registration extends Model
         $stmt->execute([$organizerId]);
         $stats = $stmt->fetch() ?: [];
         $manual = $this->db->prepare(
-            'SELECT COUNT(a.id) AS manual_registrations,
-             COALESCE(SUM(CASE WHEN a.manual_payment_status = \'paid\' THEN a.manual_payment_amount ELSE 0 END), 0) AS manual_revenue,
-             COALESCE(SUM(CASE WHEN a.manual_payment_status = \'pending\' AND a.status NOT IN (\'rejeitado\', \'cancelado\') THEN a.manual_payment_amount ELSE 0 END), 0) AS manual_pending
-             FROM athletes a JOIN championships c ON c.id = a.championship_id
-             WHERE c.organizer_id = ? AND c.registration_type = \'individual\' AND a.user_id IS NULL'
+            'SELECT COUNT(t.id) AS manual_registrations,
+             COALESCE(SUM(CASE WHEN t.manual_payment_status = \'paid\' THEN t.manual_payment_amount ELSE 0 END), 0) AS manual_revenue,
+             COALESCE(SUM(CASE WHEN t.manual_payment_status = \'pending\' AND t.status NOT IN (\'rejeitado\', \'cancelado\') THEN t.manual_payment_amount ELSE 0 END), 0) AS manual_pending
+             FROM teams t JOIN championships c ON c.id = t.championship_id
+             WHERE c.organizer_id = ? AND NOT EXISTS (SELECT 1 FROM registrations r WHERE r.championship_id = c.id AND r.team_id = t.id)'
         );
         $manual->execute([$organizerId]);
         $manualStats = $manual->fetch() ?: [];
