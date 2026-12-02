@@ -4,6 +4,7 @@ $competitionCounts = $competitionCounts ?? [];
 $championship = $championship ?? [];
 $isOrganizerManage = !empty($isOrganizerManage);
 $teams = $competitionData['teams'] ?? [];
+$publicAthletes = $competitionData['athletes'] ?? [];
 $matches = $competitionData['matches'] ?? [];
 $standings = $competitionData['standings'] ?? [];
 $events = $competitionData['events'] ?? [];
@@ -78,8 +79,8 @@ foreach ($matches as $match) {
 }
 $matchesByPhase = array_filter($matchesByPhase, static fn(array $phase): bool => !empty($phase['matches']));
 $statCards = [
-    ['icon' => 'fa-solid fa-people-group', 'value' => championship_is_demo($championship) ? (int) ($counts['real_teams'] ?? count($teams)) : (int) ($counts['teams'] ?? 0), 'label' => 'Equipes'],
-    ['icon' => 'fa-solid fa-person-running', 'value' => championship_is_demo($championship) ? (int) ($counts['real_athletes'] ?? count($competitionData['athletes'] ?? [])) : (int) ($counts['athletes'] ?? 0), 'label' => 'Atletas'],
+    ['icon' => 'fa-solid fa-people-group', 'value' => count($teams), 'label' => 'Equipes'],
+    ['icon' => 'fa-solid fa-person-running', 'value' => count($publicAthletes), 'label' => 'Atletas'],
     ['icon' => 'fa-solid fa-calendar-days', 'value' => (int) ($counts['matches'] ?? 0), 'label' => 'Partidas'],
     ['icon' => 'fa-solid fa-circle-check', 'value' => (int) ($counts['completed_matches'] ?? 0), 'label' => 'Concluídas'],
     ['icon' => 'fa-solid fa-id-card', 'value' => (int) ($occupiedSpots ?? (new \App\Models\Championship())->occupiedSpots($championship)), 'label' => ($championship['registration_type'] ?? 'individual') === 'team' ? 'Equipes inscritas' : 'Participantes inscritos'],
@@ -112,6 +113,7 @@ $statCards = [
         <nav class="sc-tabs" role="tablist" aria-label="Seções do campeonato">
             <button class="active" id="tab-overview" role="tab" aria-controls="panel-overview" aria-selected="true" data-tab-target="overview" type="button"><i class="fa-solid fa-chart-line"></i>Visão geral</button>
             <button id="tab-teams" role="tab" aria-controls="panel-teams" aria-selected="false" data-tab-target="teams" type="button"><i class="fa-solid fa-shield-halved"></i>Equipes</button>
+            <button id="tab-athletes" role="tab" aria-controls="panel-athletes" aria-selected="false" data-tab-target="athletes" type="button"><i class="fa-solid fa-person-running"></i>Atletas</button>
             <button id="tab-matches" role="tab" aria-controls="panel-matches" aria-selected="false" data-tab-target="matches" type="button"><i class="fa-solid fa-calendar-days"></i>Partidas</button>
             <button id="tab-standings" role="tab" aria-controls="panel-standings" aria-selected="false" data-tab-target="standings" type="button"><i class="fa-solid fa-ranking-star"></i>Classificação</button>
             <button id="tab-goals" role="tab" aria-controls="panel-goals" aria-selected="false" data-tab-target="goals" type="button"><i class="<?= $isGoalSport ? 'fa-solid fa-futbol' : 'fa-solid fa-volleyball' ?>"></i><?= e($scoreLabel) ?> (<?= count($pointEvents) ?>)</button>
@@ -168,6 +170,17 @@ $statCards = [
                     <?php endforeach; ?>
                     <?php if (!$teams): ?><article class="sc-empty-state"><i class="fa-solid fa-shield-halved"></i><strong>Nenhum dado disponivel nesta secao.</strong></article><?php endif; ?>
                 </div>
+            </section>
+
+            <section class="sc-tab-panel" id="panel-athletes" role="tabpanel" aria-labelledby="tab-athletes" data-tab-panel="athletes" hidden>
+                <article class="sc-panel">
+                    <div class="sc-panel-head"><div><h3>Atletas cadastrados</h3></div><span><?= count($publicAthletes) ?> atletas</span></div>
+                    <?php if ($publicAthletes): ?>
+                        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Atleta</th><th>Equipe</th><th>Camisa</th><th>Posição</th></tr></thead><tbody>
+                        <?php foreach ($publicAthletes as $player): ?><tr><td><?= e($player['name'] ?? '') ?></td><td><?= e($player['team_name'] ?? 'Sem equipe') ?></td><td><?= e((string) ($player['shirt_number'] ?? '-')) ?></td><td><?= e($player['position'] ?? '-') ?></td></tr><?php endforeach; ?>
+                        </tbody></table></div>
+                    <?php else: ?><p class="text-muted mb-0">Nenhum atleta cadastrado.</p><?php endif; ?>
+                </article>
             </section>
 
             <section class="sc-tab-panel" id="panel-matches" role="tabpanel" aria-labelledby="tab-matches" data-tab-panel="matches" hidden>
